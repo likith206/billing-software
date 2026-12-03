@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TARGET RBS — Udupi Gardenia POS</title>
+  <link rel="stylesheet" href="/styles.css?v=bw20" />
+</head>
+
+<body>
+  <div id="appScreen" class="dos-screen hidden">
+    <!-- TOP TITLE BAR -->
+    <header class="dos-titlebar">
+      <span id="brandTitle">TARGET RBS :: UDUPI GARDENIA</span>
+      <span id="liveClock"></span>
+      <span>
+        USER: <strong id="currentUser">--</strong> (<span id="currentRole">--</span>)
+        | TODAY: <strong id="todayBills">0</strong> BILLS | <strong id="todaySales">0.00</strong>
+        <button id="openChangePwdBtn" class="dos-btn sm" style="margin-left:8px;">PWD</button>
+        <button id="logoutAllBtn" class="dos-btn sm" style="margin-left:4px;">LOGOUT ALL</button>
+        <button id="logoutBtn" class="dos-btn sm" style="margin-left:4px;">LOGOUT</button>
+      </span>
+    </header>
+
+    <!-- VIEW 1: CLASSIC CODE-ENTRY POS BILLING -->
+    <main id="view-pos" class="dos-view active">
+      <div id="dayClosedBanner" class="hidden"
+        style="background:#b91c1c;border:2px solid #ef4444;color:#ffffff;padding:8px 12px;font-weight:700;text-align:center;">
+        DAILY SALES CLOSED FOR TODAY — BILLING IS LOCKED UNTIL TOMORROW
+      </div>
+      <div class="dos-header-strip">
+        <div>BILL NO: <strong class="hi" id="nextBillNo">1</strong></div>
+        <div>
+          TYPE:
+          <select id="orderType" class="dos-select">
+            <option value="Dine-In">1. DINE-IN</option>
+            <option value="Takeaway">2. TAKEAWAY</option>
+            <option value="Parcel">3. PARCEL</option>
+          </select>
+        </div>
+        <div>
+          TBL:
+          <select id="tableSelect" class="dos-select"></select>
+        </div>
+        <div>
+          WTR:
+          <select id="waiterSelect" class="dos-select"></select>
+        </div>
+        <div>
+          PAY:
+          <select id="paymentSelect" class="dos-select"></select>
+          <button type="button" id="showQrBtn" class="dos-btn sm" style="margin-left:6px;">QR SCANNER</button>
+        </div>
+      </div>
+
+      <div class="pos-split">
+        <!-- LEFT: CODE ENTRY + BILL TABLE + TOTALS -->
+        <section class="bill-pane">
+          <!-- FAST CODE ENTRY BAR -->
+          <div class="code-entry-bar">
+            <div class="entry-col qty-col">
+              <label>QTY</label>
+              <input type="number" id="entryQty" class="dos-input num" value="1" min="1" autofocus />
+            </div>
+            <div class="entry-col name-col">
+              <label>ITEM NAME (or type to search)</label>
+              <input type="text" id="entryNamePreview" class="dos-input" placeholder="Type item name..."
+                autocomplete="off" />
+              <div id="codeSuggest" class="suggest-box hidden"></div>
+            </div>
+            <div class="entry-col code-col">
+              <label>ITEM CODE</label>
+              <input type="text" id="entryCode" class="dos-input" placeholder="Code..." autocomplete="off" />
+            </div>
+            <div class="entry-col rate-col">
+              <label>PRICE</label>
+              <input type="text" id="entryRatePreview" class="dos-input num" readonly tabindex="-1" value="0.00" />
+            </div>
+            <div class="entry-col btn-col">
+              <label>&nbsp;</label>
+              <button id="addLineBtn" class="dos-btn primary">ADD [↵]</button>
+            </div>
+          </div>
+
+          <!-- BILL LINES TABLE -->
+          <div class="bill-table-wrap">
+            <table class="dos-table">
+              <thead>
+                <tr>
+                  <th style="width:45px">S.NO</th>
+                  <th style="width:75px">CODE</th>
+                  <th>ITEM DESCRIPTION</th>
+                  <th class="num" style="width:85px">QTY</th>
+                  <th class="num" style="width:90px">RATE</th>
+                  <th class="num" style="width:105px">AMOUNT</th>
+                  <th style="width:45px">DEL</th>
+                </tr>
+              </thead>
+              <tbody id="cartBody"></tbody>
+            </table>
+          </div>
+
+          <!-- TOTALS STRIP -->
+          <div class="totals-strip">
+            <div class="totals-left">
+              <span>SUBTOTAL: <strong id="cartSubtotal">0.00</strong></span>
+              <span>DISC %: <input type="number" id="discountPct" class="dos-mini-input" value="0" min="0" max="100"
+                  step="0.5" /></span>
+              <span>R.OFF: <strong id="cartRoundOff">0.00</strong></span>
+            </div>
+            <div class="net-total-box">
+              NET PAYABLE: <span id="cartTotal">0.00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: COMPACT CODE LIST REFERENCE -->
+        <aside class="code-ref-pane">
+          <div class="ref-header" style="flex-wrap:wrap;gap:6px;">
+            <span>ITEM CODE LIST</span>
+            <input type="text" id="refFilter" class="dos-input small" placeholder="Filter..." />
+            <select id="refCategory" class="dos-select full" style="font-size:12px;padding:3px 6px;"></select>
+          </div>
+          <div class="ref-list-wrap">
+            <table class="dos-table compact">
+              <thead>
+                <tr>
+                  <th>CODE</th>
+                  <th>ITEM</th>
+                  <th class="num">RATE</th>
+                </tr>
+              </thead>
+              <tbody id="refCodeBody"></tbody>
+            </table>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VIEW 2: BILLS & REPRINTS -->
+    <main id="view-bills" class="dos-view">
+      <div class="view-bar">
+        <span>BILLS &amp; REPRINTS</span>
+        <div>
+          DATE: <input type="date" id="billsFilterDate" class="dos-input inline" />
+          <button class="dos-btn" id="billsShowAllBtn">RECENT</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="dos-table">
+          <thead>
+            <tr>
+              <th>BILL #</th>
+              <th>DATE</th>
+              <th>TIME</th>
+              <th>TYPE</th>
+              <th>TBL</th>
+              <th>WTR</th>
+              <th>PAY</th>
+              <th class="num">TOTAL</th>
+              <th>STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="billsTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- VIEW 3: ITEMS & RATES -->
+    <main id="view-items" class="dos-view">
+      <div class="items-split">
+        <div class="table-scroll">
+          <div class="view-bar">
+            <span>ITEM MASTER</span>
+            <input type="text" id="manageItemSearch" class="dos-input inline" placeholder="Filter code/name..." />
+          </div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>CODE</th>
+                <th>ITEM NAME</th>
+                <th>GROUP</th>
+                <th class="num">RATE</th>
+                <th>STATUS</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="dos-form-box" id="itemFormBox">
+          <div class="ref-header" id="itemFormTitle">ADD / EDIT ITEM</div>
+          <form id="itemForm">
+            <input type="hidden" id="editItemId" />
+            <label>ITEM CODE</label>
+            <input type="text" id="itemCode" class="dos-input" required />
+            <label>ITEM NAME</label>
+            <input type="text" id="itemName" class="dos-input" required />
+            <label>GROUP</label>
+            <select id="itemGroup" class="dos-select full"></select>
+            <label>RATE (RS)</label>
+            <input type="number" id="itemPrice" class="dos-input" step="0.5" min="0" required />
+            <div class="form-btns">
+              <button type="submit" class="dos-btn primary">SAVE</button>
+              <button type="button" class="dos-btn" id="resetItemFormBtn">CLEAR</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 4: SALES STATEMENT -->
+    <main id="view-reports" class="dos-view">
+      <div class="view-bar">
+        <span>SALES REPORT (DAILY / WEEKLY / MONTHLY &amp; CATEGORY)</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="dos-btn sm" id="repDailyBtn">DAILY</button>
+          <button class="dos-btn sm" id="repWeeklyBtn">WEEKLY</button>
+          <button class="dos-btn sm" id="repMonthlyBtn">MONTHLY</button>
+          FROM: <input type="date" id="repFrom" class="dos-input inline" />
+          TO: <input type="date" id="repTo" class="dos-input inline" />
+          CAT: <select id="repCategory" class="dos-select"></select>
+          <button class="dos-btn primary" id="loadReportBtn">RUN</button>
+          <button class="dos-btn" id="printReportBtn">PRINT</button>
+        </div>
+      </div>
+      <div class="report-split">
+        <div class="table-scroll">
+          <div class="ref-header">DATE-WISE SALES</div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>DATE</th>
+                <th class="num">BILLS</th>
+                <th class="num">SALES</th>
+                <th class="num">REFUND</th>
+                <th class="num">NET SALES</th>
+              </tr>
+            </thead>
+            <tbody id="reportDailyBody"></tbody>
+            <tfoot id="reportDailyFoot"></tfoot>
+          </table>
+
+          <div class="ref-header" style="margin-top:10px;">CATEGORY-WISE SALES</div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>CATEGORY</th>
+                <th class="num">QTY</th>
+                <th class="num">AMOUNT</th>
+              </tr>
+            </thead>
+            <tbody id="reportCategoryBody"></tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <div class="ref-header">PAYMENT MODE SUMMARY</div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>PAYMENT MODE</th>
+                <th class="num">BILLS</th>
+                <th class="num">AMOUNT</th>
+              </tr>
+            </thead>
+            <tbody id="reportPayBody"></tbody>
+          </table>
+
+          <div class="ref-header" style="margin-top:10px;">ITEM-WISE SALES</div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>CODE</th>
+                <th>ITEM</th>
+                <th>CATEGORY</th>
+                <th class="num">QTY</th>
+                <th class="num">AMOUNT</th>
+              </tr>
+            </thead>
+            <tbody id="reportTopItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 5: BACK OFFICE -->
+    <main id="view-setup" class="dos-view">
+      <div class="items-split">
+        <div class="dos-form-box">
+          <div class="ref-header">COMPANY PROFILE</div>
+          <form id="companyForm">
+            <label>HOTEL / RESTAURANT NAME</label>
+            <input type="text" id="compName" class="dos-input" required />
+            <label>TAGLINE</label>
+            <input type="text" id="compTagline" class="dos-input" />
+            <label>ADDRESS</label>
+            <input type="text" id="compAddress" class="dos-input" />
+            <label>PHONE</label>
+            <input type="text" id="compPhone" class="dos-input" />
+            <label>GSTIN</label>
+            <input type="text" id="compGstin" class="dos-input" />
+            <label>RECEIPT FOOTER</label>
+            <input type="text" id="compFooter" class="dos-input" />
+            <label>PAYMENT SCANNER / UPI QR IMAGE</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+              <input type="file" id="compQrFile" accept="image/*" class="dos-input" style="padding:3px;" />
+              <button type="button" id="removeQrBtn" class="dos-btn danger sm">REMOVE</button>
+            </div>
+            <div id="compQrPreviewWrap" class="hidden"
+              style="margin-top:8px;text-align:center;background:#ffffff;padding:8px;border:1px solid #ffffff;">
+              <img id="compQrPreview" alt="Payment Scanner"
+                style="max-width:160px;max-height:160px;display:block;margin:0 auto;" />
+            </div>
+            <button type="submit" class="dos-btn primary" style="margin-top:10px;">SAVE PROFILE</button>
+          </form>
+        </div>
+        <div class="dos-form-box">
+          <div class="ref-header">WAITERS &amp; TABLES</div>
+          <form id="waiterForm" class="inline-row">
+            <input type="text" id="newWaiterCode" class="dos-input" placeholder="W5" required />
+            <input type="text" id="newWaiterName" class="dos-input" placeholder="Waiter Name" required />
+            <button type="submit" class="dos-btn primary">ADD</button>
+          </form>
+          <div id="waitersList" class="tag-strip"></div>
+
+          <form id="tableForm" class="inline-row" style="margin-top:16px;">
+            <input type="text" id="newTableNo" class="dos-input" placeholder="T13" required />
+            <input type="text" id="newTableSection" class="dos-input" placeholder="Section" value="Main Hall" />
+            <button type="submit" class="dos-btn primary">ADD</button>
+          </form>
+          <div id="tablesList" class="tag-strip"></div>
+
+          <div class="ref-header" style="margin-top:16px;">LOGIN USERS</div>
+          <form id="userForm" class="inline-row">
+            <input type="text" id="newUsername" class="dos-input" placeholder="Username" required />
+            <input type="password" id="newPassword" class="dos-input" placeholder="Password (min 8)" minlength="8" required />
+            <select id="newUserRole" class="dos-select">
+              <option value="cashier">CASHIER</option>
+              <option value="admin">ADMIN</option>
+            </select>
+            <button type="submit" class="dos-btn primary">ADD USER</button>
+          </form>
+          <div id="usersList" class="tag-strip"></div>
+
+          <div class="ref-header" style="margin-top:16px;">
+            <span>DATABASE BACKUPS</span>
+            <button type="button" id="createBackupBtn" class="dos-btn primary sm">BACKUP NOW</button>
+          </div>
+          <div id="backupsList" class="tag-strip"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 6: CLOSE DAILY SALES -->
+    <main id="view-close" class="dos-view">
+      <div class="view-bar">
+        <span>CLOSE DAILY SALES (Z-REPORT)</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          DATE: <input type="date" id="closeDateInput" class="dos-input inline" />
+          <button class="dos-btn" id="refreshCloseBtn">LOAD</button>
+        </div>
+      </div>
+      <div class="report-split">
+        <div class="dos-form-box" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="ref-header">DAY SUMMARY</div>
+          <div id="closeStatusBanner"
+            style="padding:6px 8px;border:1px solid var(--border);background:var(--panel-dark);"></div>
+          <table class="dos-table">
+            <tbody id="closeSummaryBody"></tbody>
+          </table>
+          <div class="ref-header">CATEGORY BREAKDOWN</div>
+          <table class="dos-table compact">
+            <thead>
+              <tr>
+                <th>CATEGORY</th>
+                <th class="num">QTY</th>
+                <th class="num">AMOUNT</th>
+              </tr>
+            </thead>
+            <tbody id="closeCategoryBody"></tbody>
+          </table>
+          <label>CLOSING REMARKS / NOTES</label>
+          <input type="text" id="closeNotesInput" class="dos-input" placeholder="e.g. Cash tallied & handed over" />
+          <button class="dos-btn primary" id="confirmCloseDayBtn">CLOSE DAILY SALES &amp; PRINT Z-REPORT</button>
+        </div>
+
+        <div class="table-scroll">
+          <div class="ref-header">CLOSED DAYS HISTORY</div>
+          <table class="dos-table">
+            <thead>
+              <tr>
+                <th>DATE</th>
+                <th class="num">BILLS</th>
+                <th class="num">NET SALES</th>
+                <th>CLOSED AT</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="closeHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM FUNCTION-KEY BAR -->
+    <footer class="dos-fkeybar">
+      <button class="fkey active" data-view="pos"><span>F1</span> BILLING</button>
+      <button class="fkey" data-view="bills"><span>F2</span> BILLS</button>
+      <button class="fkey" data-view="items"><span>F3</span> ITEMS</button>
+      <button class="fkey" data-view="reports"><span>F4</span> SALES</button>
+      <button class="fkey" data-view="setup"><span>F5</span> SETUP</button>
+      <button class="fkey" data-view="close"><span>F6</span> CLOSE DAY</button>
+      <div class="fkey-spacer"></div>
+      <button class="fkey action" id="kotBtn"><span>F8</span> KOT</button>
+      <button class="fkey save" id="saveBillBtn"><span>F9</span> SAVE</button>
+      <button class="fkey action" id="printBillBtn"><span>+</span> PRINT</button>
+      <button class="fkey danger" id="clearCartBtn"><span>ESC</span> CLEAR</button>
+    </footer>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receiptModal" class="dos-modal hidden">
+    <div class="dos-modal-box">
+      <div class="dos-titlebar">
+        <span id="modalTitle">BILL RECEIPT</span>
+        <button class="dos-btn" id="closeModalBtn">CLOSE [ESC]</button>
+      </div>
+      <pre id="receiptPreview" class="dos-paper"></pre>
+      <div id="receiptQrBox" class="hidden"
+        style="background:#ffffff;padding:10px;text-align:center;border-top:1px dashed #000000;">
+        <div style="color:#000000;font-weight:700;font-size:12px;margin-bottom:6px;">SCAN TO PAY (UPI)</div>
+        <img id="receiptQrImg" alt="Payment Scanner" style="max-width:180px;max-height:180px;" />
+      </div>
+      <div class="modal-actions">
+        <button class="dos-btn primary" id="printModalBtn">PRINT RECEIPT [ENTER]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="changePwdModal" class="dos-modal hidden">
+    <div class="dos-modal-box">
+      <div class="dos-titlebar">
+        <span>CHANGE PASSWORD</span>
+        <button class="dos-btn" id="closePwdModalBtn">CLOSE [ESC]</button>
+      </div>
+      <form id="changePwdModalForm" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
+        <label style="font-size:11px;">CURRENT PASSWORD</label>
+        <input type="password" id="modalCurrentPwd" class="dos-input" autocomplete="current-password" required />
+        <label style="font-size:11px;">NEW PASSWORD (MIN 8 CHARS)</label>
+        <input type="password" id="modalNewPwd" class="dos-input" minlength="8" autocomplete="new-password" required />
+        <label style="font-size:11px;">CONFIRM NEW PASSWORD</label>
+        <input type="password" id="modalConfirmPwd" class="dos-input" minlength="8" autocomplete="new-password" required />
+        <div class="modal-actions" style="padding:8px 0 0 0;border-top:none;">
+          <button type="submit" class="dos-btn primary">UPDATE PASSWORD</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="dos-toast hidden"></div>
+  <script src="/app.js?v=bw21"></script>
+</body>
+
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Udupi Gardenia POS</title>
+  <link rel="stylesheet" href="/styles.css?v=bw16" />
+  <style>
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #000000;
+    }
+    .login-center {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 440px;
+      max-width: 95vw;
+      background: #000000;
+      border: 2px solid #ffffff;
+    }
+    .login-hotel {
+      padding: 14px 16px;
+      border-bottom: 1px solid #ffffff;
+      text-align: center;
+    }
+    .login-hotel h1 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      color: #facc15;
+      letter-spacing: 1px;
+    }
+    .login-hotel p {
+      margin: 0;
+      font-size: 12px;
+      color: #ffffff;
+    }
+    .login-body {
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .login-body label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #22c55e;
+    }
+    .pwd-row {
+      display: flex;
+      gap: 6px;
+    }
+    .pwd-row .dos-input {
+      flex: 1;
+    }
+    .login-status {
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid #22c55e;
+      color: #22c55e;
+    }
+    .login-status.locked {
+      background: #b91c1c;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+    .login-err {
+      color: #ef4444;
+      font-weight: 700;
+      font-size: 12px;
+      min-height: 16px;
+    }
+    .login-footer {
+      padding: 8px 14px;
+      border-top: 1px solid #ffffff;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <header class="dos-titlebar">
+      <span>TARGET RBS :: OPERATOR LOGIN</span>
+      <span id="loginClock"></span>
+    </header>
+
+    <main class="login-center">
+      <div class="login-card">
+        <div class="login-hotel">
+          <h1 id="hotelName">UDUPI GARDENIA</h1>
+          <p id="hotelAddr">Restaurant &amp; POS Billing System</p>
+        </div>
+
+        <form id="loginForm" class="login-body">
+          <div id="dayStatusBox" class="login-status">CHECKING BUSINESS DAY...</div>
+          <div id="loginErr" class="login-err"></div>
+
+          <label for="username">OPERATOR USERNAME</label>
+          <input type="text" id="username" class="dos-input" placeholder="Enter username" autocomplete="username" required autofocus />
+
+          <label for="password">PASSWORD</label>
+          <div class="pwd-row">
+            <input type="password" id="password" class="dos-input" placeholder="Enter password" autocomplete="current-password" required />
+            <button type="button" id="togglePwdBtn" class="dos-btn">SHOW</button>
+          </div>
+
+          <button type="submit" class="dos-btn primary" style="margin-top:8px;padding:10px;font-size:14px;">
+            LOGIN TO POS [ENTER]
+          </button>
+        </form>
+
+        <form id="changePwdForm" class="login-body hidden">
+          <div class="login-status locked">PASSWORD CHANGE REQUIRED BEFORE ACCESSING POS</div>
+          <div id="changePwdErr" class="login-err"></div>
+
+          <label for="currentPwdChange">CURRENT PASSWORD</label>
+          <input type="password" id="currentPwdChange" class="dos-input" autocomplete="current-password" required />
+
+          <label for="newPwdChange">NEW PASSWORD (MIN 8 CHARS)</label>
+          <input type="password" id="newPwdChange" class="dos-input" minlength="8" autocomplete="new-password" required />
+
+          <label for="confirmPwdChange">CONFIRM NEW PASSWORD</label>
+          <input type="password" id="confirmPwdChange" class="dos-input" minlength="8" autocomplete="new-password" required />
+
+          <button type="submit" class="dos-btn primary" style="margin-top:8px;padding:10px;font-size:14px;">
+            UPDATE PASSWORD &amp; CONTINUE
+          </button>
+        </form>
+
+        <div class="login-footer">
+          <span>BUSINESS DAY OPENS: 05:00 AM</span>
+          <span>TARGET RBS SERIES</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="dos-fkeybar">
+      <span style="color:#ffffff;font-size:12px;font-weight:700;">ENTER OPERATOR CREDENTIALS TO ACCESS BILLING</span>
+    </footer>
+  </div>
+
+  <script>
+    function tick() {
+      document.getElementById("loginClock").textContent = new Date().toLocaleString();
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    document.getElementById("togglePwdBtn").onclick = () => {
+      const p = document.getElementById("password");
+      const btn = document.getElementById("togglePwdBtn");
+      if (p.type === "password") {
+        p.type = "text";
+        btn.textContent = "HIDE";
+      } else {
+        p.type = "password";
+        btn.textContent = "SHOW";
+      }
+      p.focus();
+    };
+
+    function showPasswordChangeStep() {
+      document.getElementById("loginForm").classList.add("hidden");
+      document.getElementById("changePwdForm").classList.remove("hidden");
+      document.getElementById("currentPwdChange").focus();
+    }
+
+    async function checkStatus() {
+      const token = sessionStorage.getItem("udupi_token") || "";
+      const res = await fetch("/api/auth-status", {
+        headers: token ? { "X-Auth-Token": token } : {},
+      });
+      const data = await res.json();
+      if (data.session) {
+        if (data.session.csrf_token) {
+          sessionStorage.setItem("udupi_csrf_token", data.session.csrf_token);
+        }
+        if (data.session.must_change_password) {
+          showPasswordChangeStep();
+          return;
+        }
+        window.location.replace("/");
+        return;
+      }
+      if (data.company) {
+        document.getElementById("hotelName").textContent = (data.company.name || "UDUPI GARDENIA").toUpperCase();
+        document.getElementById("hotelAddr").textContent = data.company.address || data.company.tagline || "";
+      }
+      const box = document.getElementById("dayStatusBox");
+      if (data.is_day_closed) {
+        const unlockAt = (data.closed_info && data.closed_info.unlock_at) ? data.closed_info.unlock_at : "05:00 AM";
+        box.textContent = `DAILY SALES CLOSED — BILLING LOCKED UNTIL ${unlockAt}`;
+        box.classList.add("locked");
+      } else {
+        box.textContent = `BUSINESS DAY ${data.business_date} — READY TO OPEN`;
+        box.classList.remove("locked");
+      }
+      document.getElementById("username").focus();
+    }
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("loginErr");
+      errEl.textContent = "";
+      try {
+        const pwd = document.getElementById("password").value;
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value.trim(),
+            password: pwd,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Login failed");
+        sessionStorage.setItem("udupi_token", data.token);
+        sessionStorage.setItem("udupi_csrf_token", data.csrf_token || "");
+        if (data.must_change_password) {
+          document.getElementById("currentPwdChange").value = pwd;
+          showPasswordChangeStep();
+          document.getElementById("newPwdChange").focus();
+          return;
+        }
+        window.location.replace("/");
+      } catch (err) {
+        errEl.textContent = err.message;
+        document.getElementById("password").select();
+      }
+    };
+
+    document.getElementById("changePwdForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("changePwdErr");
+      errEl.textContent = "";
+      const currentPassword = document.getElementById("currentPwdChange").value;
+      const newPassword = document.getElementById("newPwdChange").value;
+      const confirmPassword = document.getElementById("confirmPwdChange").value;
+      if (newPassword !== confirmPassword) {
+        errEl.textContent = "New password and confirmation do not match";
+        return;
+      }
+      try {
+        const res = await fetch("/api/change-password", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Auth-Token": sessionStorage.getItem("udupi_token") || "",
+            "X-CSRF-Token": sessionStorage.getItem("udupi_csrf_token") || "",
+          },
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to update password");
+        window.location.replace("/");
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    };
+
+    checkStatus();
+  </script>
+</body>
+</html>
