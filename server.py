@@ -159,8 +159,8 @@ def parse_date_str(val, field: str) -> str:
 def validate_password_strength(password: str, field: str = "password") -> str:
     if not isinstance(password, str) or not password or password.strip() == "":
         raise ValidationError(f"{field} is required")
-    if len(password) < 8:
-        raise ValidationError(f"{field} must be at least 8 characters")
+    if len(password) < 2:
+        raise ValidationError(f"{field} must be at least 2 characters")
     if len(password) > 128:
         raise ValidationError(f"{field} is too long")
     if password == "admin123":
@@ -627,11 +627,135 @@ def get_business_date(dt: datetime | None = None) -> str:
 
 def get_unlock_at(dt: datetime | None = None) -> str:
     now = dt or datetime.now()
-    if now.hour >= 5:
-        unlock = (now + timedelta(days=1)).replace(hour=5, minute=0, second=0, microsecond=0)
-    else:
-        unlock = now.replace(hour=5, minute=0, second=0, microsecond=0)
+    unlock = now + timedelta(hours=4)
     return unlock.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _parse_item_import_line(line: str, default_group: str | None) -> tuple[str | None, str, str, str | None] | None:
+    """Parse one item line into (code, name, price_str, group_name), or None for headers."""
+    if line.startswith("- ") or line.startswith("* "):
+        line = line[2:].strip()
+
+    sep = next((c for c in ("\t", "|", ",") if c in line), None)
+    if sep:
+        parts = [p.strip() for p in line.split(sep)]
+        if len(parts) < 2:
+            raise ValidationError("unrecognized format")
+        if len(parts) == 2:
+            code, name, price_str, grp_name = None, parts[0], parts[1], default_group
+        elif len(parts) == 3:
+            try:
+                parse_decimal(parts[1], "price", min_val=Decimal("0"))
+                code, name, price_str, grp_name = None, parts[0], parts[1], parts[2] or default_group
+            except ValidationError:
+                code, name, price_str, grp_name = parts[0], parts[1], parts[2], default_group
+        else:
+            code, name, price_str, grp_name = parts[0], parts[1], parts[2], parts[3] or default_group
+        if name.lower() in ("name", "item", "item name") and price_str.lower() in ("price", "rate"):
+            return None
+        return code, name, price_str, grp_name
+
+    if ":" in line:
+        left, right = line.rsplit(":", 1)
+        return None, left.strip(), right.strip(), default_group
+
+    raise ValidationError("unrecognized format")
+
+
+def _import_items_from_text(
+    conn: sqlite3.Connection, raw_text: str, default_group_id: int | None
+) -> dict:
+    """Bulk-import or update menu items and groups from plain-text or delimited lines."""
+    existing_groups = {
+        row["name"].strip().lower(): row["id"]
+        for row in conn.execute("SELECT id, name FROM item_groups").fetchall()
+    }
+    next_sort = conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM item_groups").fetchone()[0] + 1
+    existing_by_code = {
+        row["code"].strip().lower(): row["id"]
+        for row in conn.execute("SELECT id, code FROM items").fetchall()
+    }
+    existing_by_name = {
+        row["name"].strip().lower(): row["id"]
+        for row in conn.execute("SELECT id, name FROM items").fetchall()
+    }
+    max_num_code = max(
+        (int(c) for (c,) in conn.execute("SELECT code FROM items").fetchall() if str(c).isdigit()),
+        default=0,
+    )
+
+    current_group = None
+    inserted = 0
+    updated = 0
+    errors: list[str] = []
+
+    with write_tx(conn):
+        for line_no, raw_line in enumerate(raw_text.splitlines(), start=1):
+            line = raw_line.strip()
+            if not line or (line.startswith("# ") and not line.startswith("##")):
+                continue
+            if line.startswith("##"):
+                heading = line.lstrip("#").strip()
+                if "(" in heading and heading.endswith(")"):
+                    heading = heading[: heading.rfind("(")].strip()
+                if heading:
+                    current_group = heading
+                continue
+
+            try:
+                parsed = _parse_item_import_line(line, current_group)
+                if parsed is None:
+                    continue
+                code, name, price_str, grp_name = parsed
+                name_clean = parse_str(name, "name", required=True, max_len=120)
+                price_val = money_round(
+                    parse_decimal(price_str, "price", min_val=Decimal("0"), max_val=Decimal("1000000"))
+                )
+                code_clean = parse_str(code, "code", required=True, max_len=32) if code else None
+            except ValidationError as e:
+                errors.append(f"Line {line_no}: {e}")
+                continue
+
+            target_gid = default_group_id
+            if grp_name:
+                g_key = grp_name.strip().lower()
+                if g_key not in existing_groups:
+                    g_clean = parse_str(grp_name, "group", required=True, max_len=80)
+                    g_cur = conn.execute(
+                        "INSERT INTO item_groups (name, sort_order) VALUES (?, ?)",
+                        (g_clean, next_sort),
+                    )
+                    existing_groups[g_key] = g_cur.lastrowid
+                    next_sort += 1
+                target_gid = existing_groups[g_key]
+
+            target_id = None
+            if code_clean and code_clean.lower() in existing_by_code:
+                target_id = existing_by_code[code_clean.lower()]
+            elif not code_clean and name_clean.lower() in existing_by_name:
+                target_id = existing_by_name[name_clean.lower()]
+
+            if target_id is not None:
+                conn.execute(
+                    "UPDATE items SET name = ?, group_id = COALESCE(?, group_id), price = ? WHERE id = ?",
+                    (name_clean, target_gid, float(price_val), target_id),
+                )
+                updated += 1
+            else:
+                if not code_clean:
+                    max_num_code += 1
+                    while str(max_num_code).lower() in existing_by_code:
+                        max_num_code += 1
+                    code_clean = str(max_num_code)
+                i_cur = conn.execute(
+                    "INSERT INTO items (code, name, group_id, price, tax_rate, is_blocked) VALUES (?, ?, ?, ?, 5.0, 0)",
+                    (code_clean, name_clean, target_gid, float(price_val)),
+                )
+                existing_by_code[code_clean.lower()] = i_cur.lastrowid
+                existing_by_name[name_clean.lower()] = i_cur.lastrowid
+                inserted += 1
+
+    return {"inserted": inserted, "updated": updated, "errors": errors[:20]}
 
 
 def get_active_lock(conn: sqlite3.Connection) -> dict | None:
@@ -1689,6 +1813,32 @@ class POSHandler(SimpleHTTPRequestHandler):
                         )
                         item = dict(conn.execute("SELECT * FROM items WHERE id = ?", (cur.lastrowid,)).fetchone())
                     return self._send_json({"item": item}, 201)
+                except sqlite3.IntegrityError as e:
+                    return self._send_json({"error": str(e)}, 400)
+
+        if path == "/api/items/import":
+            try:
+                data = self._read_json()
+                raw_text = data.get("text")
+                if not isinstance(raw_text, str) or not raw_text.strip():
+                    raise ValidationError("text file content is required")
+                if len(raw_text) > 512_000:
+                    raise ValidationError("text file is too large (max 500 KB)")
+                raw_def_grp = data.get("default_group_id")
+                default_group_id = (
+                    parse_int(raw_def_grp, "default_group_id", min_val=1)
+                    if raw_def_grp not in (None, "")
+                    else None
+                )
+            except ValidationError as e:
+                return self._send_json({"error": str(e)}, 400)
+
+            with open_conn() as conn:
+                if not self._require_auth(conn, roles={"admin"}, require_csrf=True):
+                    return
+                try:
+                    result = _import_items_from_text(conn, raw_text, default_group_id)
+                    return self._send_json(result, 200)
                 except sqlite3.IntegrityError as e:
                     return self._send_json({"error": str(e)}, 400)
 

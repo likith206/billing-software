@@ -2,6 +2,9 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
+set "UDUPI_ADMIN_PASSWORD=9380032359"
+set "UDUPI_FORCE_PASSWORD_CHANGE=1"
+
 for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":8765 " ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>&1
 
 set "PYW="

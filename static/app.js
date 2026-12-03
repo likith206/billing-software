@@ -355,7 +355,7 @@ function formatReceipt(bill, items) {
   return lines.join("\n");
 }
 
-function openReceiptModal(title, text, showQr = false) {
+function populateReceiptModal(title, text, showQr = false) {
   document.getElementById("modalTitle").textContent = title;
   const preview = document.getElementById("receiptPreview");
   preview.textContent = text;
@@ -368,11 +368,30 @@ function openReceiptModal(title, text, showQr = false) {
   } else {
     qrBox.classList.add("hidden");
   }
+}
+
+function openReceiptModal(title, text, showQr = false) {
+  populateReceiptModal(title, text, showQr);
   document.getElementById("receiptModal").classList.remove("hidden");
 }
 
+function printReceiptDirect(title, text, showQr = false) {
+  const modal = document.getElementById("receiptModal");
+  populateReceiptModal(title, text, showQr);
+  modal.classList.add("hidden", "print-ready");
+  const cleanup = () => {
+    modal.classList.remove("print-ready");
+    document.getElementById("entryCode")?.focus();
+  };
+  window.addEventListener("afterprint", cleanup, { once: true });
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 500);
+  }, 50);
+}
+
 async function saveBill(andPrint = false) {
-  if (state.isDayClosed) return showToast("Daily sales closed! Billing locked until tomorrow.");
+  if (state.isDayClosed) return showToast(`Daily sales closed! Billing locked until ${state.closedInfo?.unlock_at || "4 hours after closing"}.`);
   if (state.cart.length === 0) return showToast("No items in bill!");
   const payload = {
     order_type: document.getElementById("orderType").value,
@@ -389,8 +408,8 @@ async function saveBill(andPrint = false) {
   renderCart();
   await bootstrap();
   if (andPrint) {
-    openReceiptModal(`BILL #${data.bill.bill_no}`, formatReceipt(data.bill, data.items), true);
-    setTimeout(() => window.print(), 150);
+    printReceiptDirect(`BILL #${data.bill.bill_no}`, formatReceipt(data.bill, data.items), true);
+    showToast(`BILL #${data.bill.bill_no} GENERATED`);
   } else {
     showToast(`BILL #${data.bill.bill_no} SAVED — PRESS [+] TO PRINT`);
   }
@@ -408,15 +427,14 @@ async function printCurrentOrLastBill() {
   }
   if (state.lastSavedBill) {
     const d = state.lastSavedBill;
-    openReceiptModal(`BILL #${d.bill.bill_no}`, formatReceipt(d.bill, d.items), true);
-    setTimeout(() => window.print(), 150);
+    printReceiptDirect(`BILL #${d.bill.bill_no}`, formatReceipt(d.bill, d.items), true);
     return;
   }
   showToast("No bill to print!");
 }
 
 async function printKot() {
-  if (state.isDayClosed) return showToast("Daily sales closed! KOT locked until tomorrow.");
+  if (state.isDayClosed) return showToast(`Daily sales closed! KOT locked until ${state.closedInfo?.unlock_at || "4 hours after closing"}.`);
   if (state.cart.length === 0) return showToast("No items for KOT!");
   const payload = {
     order_type: document.getElementById("orderType").value,
@@ -467,7 +485,7 @@ async function loadBills(dateFilter = "") {
 
 window.reprintBill = async (billNo) => {
   const data = await api(`/api/bills/${billNo}`);
-  openReceiptModal(`BILL #${billNo} (COPY)`, formatReceipt(data.bill, data.items), true);
+  printReceiptDirect(`BILL #${billNo} (COPY)`, formatReceipt(data.bill, data.items), true);
 };
 
 function renderItemsTable() {
@@ -630,7 +648,7 @@ async function loadDailyClose() {
 
 window.printClosure = (closeDate) => {
   const c = window._closeHistoryMap && window._closeHistoryMap[closeDate];
-  if (c) openReceiptModal(`Z-REPORT ${closeDate}`, formatZReport(c));
+  if (c) printReceiptDirect(`Z-REPORT ${closeDate}`, formatZReport(c));
 };
 
 async function confirmCloseDay() {
@@ -645,7 +663,7 @@ async function confirmCloseDay() {
   });
   await bootstrap();
   await loadDailyClose();
-  openReceiptModal(`Z-REPORT ${targetDate}`, formatZReport(data.closure));
+  printReceiptDirect(`Z-REPORT ${targetDate}`, formatZReport(data.closure));
   showToast(`DAILY SALES CLOSED — LOCKED UNTIL ${data.closure.unlock_at}`);
 }
 
@@ -846,7 +864,7 @@ function wireEvents() {
   refFilterEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      if (state.isDayClosed) return showToast("Daily sales closed! Billing locked until tomorrow.");
+      if (state.isDayClosed) return showToast(`Daily sales closed! Billing locked until ${state.closedInfo?.unlock_at || "4 hours after closing"}.`);
       const q = refFilterEl.value.trim().toLowerCase();
       if (!q) return;
       const exact = state.items.find((i) => i.code.toLowerCase() === q && !i.is_blocked);
@@ -907,6 +925,21 @@ function wireEvents() {
     await bootstrap();
     showToast("ITEM SAVED");
   };
+  document.getElementById("importItemsBtn").onclick = async () => {
+    const fileInput = document.getElementById("importItemsFile");
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return showToast("Select a .txt file first!");
+    const text = await file.text();
+    const defaultGroupId = Number(document.getElementById("itemGroup").value) || null;
+    const res = await api("/api/items/import", {
+      method: "POST",
+      body: JSON.stringify({ text, default_group_id: defaultGroupId }),
+    });
+    fileInput.value = "";
+    await bootstrap();
+    const errNote = res.errors && res.errors.length ? ` (${res.errors.length} skipped)` : "";
+    showToast(`Imported: ${res.inserted} added, ${res.updated} updated${errNote}`);
+  };
 
   document.getElementById("repDailyBtn").onclick = () => setReportRange("daily");
   document.getElementById("repWeeklyBtn").onclick = () => setReportRange("weekly");
@@ -934,7 +967,7 @@ function wireEvents() {
       ),
       "----------------------------------------",
     ];
-    openReceiptModal("SALES STATEMENT", lines.join("\n"));
+    printReceiptDirect("SALES STATEMENT", lines.join("\n"));
   };
 
   document.getElementById("refreshCloseBtn").onclick = loadDailyClose;

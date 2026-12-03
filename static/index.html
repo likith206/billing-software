@@ -208,6 +208,17 @@
               <button type="button" class="dos-btn" id="resetItemFormBtn">CLEAR</button>
             </div>
           </form>
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid #ffffff;">
+            <div class="ref-header">IMPORT ITEMS (.TXT)</div>
+            <label>TEXT / CSV FILE</label>
+            <input type="file" id="importItemsFile" accept=".txt,.csv,text/plain" class="dos-input" />
+            <div style="font-size:11px;margin-top:4px;opacity:0.85;">
+              Supports "## GROUP" + "- Item: Price" or "Code, Name, Price, Group"
+            </div>
+            <div class="form-btns">
+              <button type="button" class="dos-btn primary" id="importItemsBtn">IMPORT .TXT</button>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -336,7 +347,7 @@
           <div class="ref-header" style="margin-top:16px;">LOGIN USERS</div>
           <form id="userForm" class="inline-row">
             <input type="text" id="newUsername" class="dos-input" placeholder="Username" required />
-            <input type="password" id="newPassword" class="dos-input" placeholder="Password (min 8)" minlength="8" required />
+            <input type="password" id="newPassword" class="dos-input" placeholder="Password (min 2)" minlength="2" required />
             <select id="newUserRole" class="dos-select">
               <option value="cashier">CASHIER</option>
               <option value="admin">ADMIN</option>
@@ -450,10 +461,10 @@
       <form id="changePwdModalForm" style="padding:14px;display:flex;flex-direction:column;gap:8px;">
         <label style="font-size:11px;">CURRENT PASSWORD</label>
         <input type="password" id="modalCurrentPwd" class="dos-input" autocomplete="current-password" required />
-        <label style="font-size:11px;">NEW PASSWORD (MIN 8 CHARS)</label>
-        <input type="password" id="modalNewPwd" class="dos-input" minlength="8" autocomplete="new-password" required />
+        <label style="font-size:11px;">NEW PASSWORD (MIN 2 CHARS)</label>
+        <input type="password" id="modalNewPwd" class="dos-input" minlength="2" autocomplete="new-password" required />
         <label style="font-size:11px;">CONFIRM NEW PASSWORD</label>
-        <input type="password" id="modalConfirmPwd" class="dos-input" minlength="8" autocomplete="new-password" required />
+        <input type="password" id="modalConfirmPwd" class="dos-input" minlength="2" autocomplete="new-password" required />
         <div class="modal-actions" style="padding:8px 0 0 0;border-top:none;">
           <button type="submit" class="dos-btn primary">UPDATE PASSWORD</button>
         </div>
