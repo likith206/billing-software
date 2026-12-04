@@ -375,7 +375,16 @@ function openReceiptModal(title, text, showQr = false) {
   document.getElementById("receiptModal").classList.remove("hidden");
 }
 
-function printReceiptDirect(title, text, showQr = false) {
+async function printReceiptDirect(title, text, showQr = false) {
+  if (state.company && state.company.thermal_printer && text) {
+    try {
+      await api("/api/print/raw", { method: "POST", body: JSON.stringify({ text }) });
+      document.getElementById("entryCode")?.focus();
+      return;
+    } catch (e) {
+      showToast(`Direct print failed (${e.message}), using browser print`);
+    }
+  }
   const modal = document.getElementById("receiptModal");
   populateReceiptModal(title, text, showQr);
   modal.classList.add("hidden", "print-ready");
@@ -667,6 +676,15 @@ async function confirmCloseDay() {
   showToast(`DAILY SALES CLOSED — LOCKED UNTIL ${data.closure.unlock_at}`);
 }
 
+function applyPrintSettings() {
+  const c = state.company || {};
+  const root = document.documentElement.style;
+  root.setProperty("--print-width", c.print_paper_width === "58mm" ? "48mm" : "72mm");
+  root.setProperty("--print-font-size", `${Number(c.print_font_size || 11)}px`);
+  root.setProperty("--print-font-weight", c.print_bold ? "700" : "400");
+  root.setProperty("--print-feed-bottom", `${Math.max(0, Number(c.print_feed_lines ?? 0)) * 2}mm`);
+}
+
 function populateCompanyForm() {
   document.getElementById("compName").value = state.company.name || "";
   document.getElementById("compTagline").value = state.company.tagline || "";
@@ -674,8 +692,34 @@ function populateCompanyForm() {
   document.getElementById("compPhone").value = state.company.phone || "";
   document.getElementById("compGstin").value = state.company.gstin || "";
   document.getElementById("compFooter").value = state.company.receipt_footer || "";
+  document.getElementById("compPaperWidth").value = state.company.print_paper_width || "80mm";
+  document.getElementById("compFontSize").value = state.company.print_font_size ?? 11;
+  document.getElementById("compFeedLines").value = state.company.print_feed_lines ?? 3;
+  document.getElementById("compPrintBold").value = state.company.print_bold ? "1" : "0";
   state.pendingQr = state.company.payment_qr || "";
+  applyPrintSettings();
   updateQrPreview();
+  loadPrintersDropdown();
+}
+
+async function loadPrintersDropdown() {
+  const sel = document.getElementById("compPrinter");
+  if (!sel) return;
+  const saved = (state.company && state.company.thermal_printer) || "";
+  try {
+    const data = await api("/api/printers");
+    const printers = data.printers || [];
+    const opts = ['<option value="">Browser Print Dialog</option>'].concat(
+      printers.map((p) => `<option value="${escHtml(p)}">${escHtml(p)}</option>`)
+    );
+    if (saved && !printers.includes(saved)) {
+      opts.push(`<option value="${escHtml(saved)}">${escHtml(saved)} (offline)</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    sel.value = saved;
+  } catch (_) {
+    sel.value = saved;
+  }
 }
 
 function updateQrPreview() {
@@ -999,6 +1043,20 @@ function wireEvents() {
     updateQrPreview();
   };
 
+  document.getElementById("refreshPrintersBtn").onclick = loadPrintersDropdown;
+  document.getElementById("testPrinterBtn").onclick = async () => {
+    const printer = document.getElementById("compPrinter").value;
+    if (!printer) return showToast("Select a thermal printer first!");
+    await api("/api/print/raw", {
+      method: "POST",
+      body: JSON.stringify({
+        printer_name: printer,
+        text: `${state.company.name || "Udupi Gardenia"}\n----------------------------------------\nTEST PRINT OK\nAuto-cut check\n----------------------------------------`,
+      }),
+    });
+    showToast(`Test receipt sent to ${printer}`);
+  };
+
   document.getElementById("companyForm").onsubmit = async (e) => {
     e.preventDefault();
     await api("/api/company", {
@@ -1010,6 +1068,11 @@ function wireEvents() {
         phone: document.getElementById("compPhone").value,
         gstin: document.getElementById("compGstin").value,
         receipt_footer: document.getElementById("compFooter").value,
+        thermal_printer: document.getElementById("compPrinter").value,
+        print_paper_width: document.getElementById("compPaperWidth").value,
+        print_font_size: Number(document.getElementById("compFontSize").value || 11),
+        print_feed_lines: Number(document.getElementById("compFeedLines").value || 0),
+        print_bold: Number(document.getElementById("compPrintBold").value || 0),
         payment_qr: state.pendingQr || "",
       }),
     });

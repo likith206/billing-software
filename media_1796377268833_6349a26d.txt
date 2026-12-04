@@ -1,0 +1,520 @@
+Udupi Gardenia - MENU
+Pure Veg Restaurant & Tiffin Centre
+NH 75 Road, Mylapura Gate, Bangalore - 562114
+====================================================================
+Total Items: 407
+
+[hot Bevarages]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+2        Coffee                                           Rs. 35
+3        TEA                                              Rs. 35
+003      Horlicks                                         Rs. 40
+4        Badam milk                                       Rs. 40
+05       Black tea                                        Rs. 35
+06       Black Coffee                                     Rs. 35
+007      Lemon tea                                        Rs. 40
+14       coffe out                                        Rs. 30
+1020     MILK                                             Rs. 35
+3031     Tea out                                          Rs. 30
+1238     Boost                                            Rs. 40
+1239     BORNVITA                                         Rs. 40
+2211     GINGER COFFE                                     Rs. 40
+2212     GINGER TEA                                       Rs. 40
+1037     Bela Tea                                         Rs. 40
+
+[Breakfast]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+5        Idly (2 Nos)                                     Rs. 50
+6        Idly (2 Nos) Vada (1 Nos)                       Rs. 100
+010      Vada (1 Nos)                                     Rs. 50
+011      Idly (3Nos)                                      Rs. 80
+12       1 Idly 1Vada                                     Rs. 75
+8        Khara Bath                                       Rs. 50
+7        Kesari Bath                                      Rs. 50
+9        Chow Chow Bath                                  Rs. 100
+016      Rava Idly                                        Rs. 50
+017      Pudeena Rava Idly                                Rs. 50
+018      Sabbakki Rava Idly                               Rs. 60
+019      Vegetable Rava Idly                              Rs. 60
+020      Mini Idly                                        Rs. 80
+022      Poori                                            Rs. 90
+23       Curd Vada                                        Rs. 60
+11       Rice Bath                                        Rs. 80
+21       TATTE IDLY                                       Rs. 40
+1009     Single idly                                      Rs. 30
+1014     MANGALORE BUNS                                   Rs. 40
+1018     MADDUR VADA                                      Rs. 30
+2040     PUDINA IDLY                                      Rs. 50
+1242     shavige bath                                     Rs. 60
+1244     AVALAKKI BATH                                    Rs. 60
+1122     Navane Belebath                                  Rs. 90
+1132     spl curd rice                                    Rs. 80
+925      PULIYOGARE CURD                                 Rs. 100
+926      LEMON RICE                                       Rs. 70
+111111   special curd rice                               Rs. 150
+940      Ghee Pudi Tatte Idly                             Rs. 70
+945      SWEET PONGAL                                    Rs. 100
+44       SOUTH MUSHROOM BIRIYANI                         Rs. 100
+0010     Bread Pulav                                      Rs. 90
+2150     Akki Roti                                        Rs. 80
+1251     Pesarattu Dosa                                   Rs. 90
+00100    mini breakfast                                  Rs. 130
+
+[Combo Mini Breakfast]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+28       Bisibelebath                                     Rs. 90
+29       Ghee Pongal                                      Rs. 90
+30       Curd Rice                                        Rs. 80
+1011     Combo Tiffen                                    Rs. 150
+
+[Variety Dosa]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+31       Ghee Masala Dosa                                Rs. 130
+32       Butter Masala Dosa                              Rs. 130
+033      Plain Dosa                                      Rs. 100
+034      Onion Dosa                                      Rs. 120
+035      Set Dosa                                        Rs. 100
+036      Rava Dosa                                       Rs. 130
+037      Rava Onion Dosa                                 Rs. 140
+038      Paper Plain Dosa                                Rs. 120
+039      Paper Masala Dosa                               Rs. 130
+040      Rava Masala Dosa                                Rs. 130
+041      Open Butter Masala Dosa                         Rs. 120
+1005     Masala dosa                                     Rs. 100
+1006     plain ghee dosa                                 Rs. 100
+2031     mysore masala dosa                              Rs. 130
+901      Jack Fruit Dosa                                  Rs. 80
+902      Ghee roast                                      Rs. 110
+1235     BUTTER PLAIN DOSA                               Rs. 120
+1243     combo dose                                      Rs. 200
+1130     Banana dosa                                     Rs. 100
+941      GHEE Podi Masala Dosa                           Rs. 140
+56       cheese PANEER/MYSORE MASALA                     Rs. 160
+35       UPMA MASALA DOSA                                Rs. 130
+1124     Paper Butter Masala Dosa                        Rs. 140
+1125     Paper Ghee Masala Dosa                          Rs. 140
+1126     Ghee Set Dosa                                   Rs. 120
+300      Ghee Podi Dosa                                  Rs. 120
+
+[Today Special Dosa]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+042      Paneer Masala Dosa                              Rs. 140
+043      Mushroom Masala dosa                            Rs. 140
+044      Palak Masala dosa                               Rs. 130
+045      Neer Dosa                                       Rs. 110
+46       Cheese Masala dosa                              Rs. 140
+047      Vegetable Dosa                                  Rs. 140
+048      Ragi Dosa                                       Rs. 100
+049      Udupi Gardenia Special Dosa                     Rs. 150
+1123     PIZZA DOSA                                      Rs. 140
+
+[Lunch]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+051      North Indian Meals                              Rs. 220
+170      extra white rice bowl                            Rs. 60
+1033     Spl holige meals                                Rs. 230
+1222     holige meals                                    Rs. 230
+15       SOUTH LTD MEAL                                  Rs. 180
+2216     MINI MEALS                                      Rs. 130
+301      spl meals                                       Rs. 250
+942      ONION RAITA                                      Rs. 60
+951      MEALS 15                                        Rs. 150
+25       south mini meals                                Rs. 130
+01324    SOUTH SPL MEALS                                 Rs. 220
+
+[Papad]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+52       Fried Papad                                      Rs. 50
+053      Roasted Papad                                    Rs. 50
+054      Masala Papad                                     Rs. 80
+
+[Soup]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+055      Tomato Soup                                     Rs. 100
+056      Sweet corn Soup                                  Rs. 90
+057      Hot & Sour soup                                 Rs. 120
+058      Veg Munchow Soup                                Rs. 120
+059      Veg Clear Soup                                  Rs. 110
+060      Veg Lang Pang Soup                              Rs. 120
+061      Veg Spicy Soup                                  Rs. 120
+062      Mushroom Soup                                   Rs. 120
+63       French Onion Soup                               Rs. 150
+064      Veg Noodles Soup                                Rs. 140
+65       Ginger Soup                                     Rs. 120
+70       Lemon Coriender Soup                            Rs. 100
+
+[Salad]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+066      Green Salad                                      Rs. 80
+67       Cucumber Salad                                   Rs. 80
+068      Tomato Salad                                     Rs. 80
+
+[Chinese Starters]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+69       Gobi Manchurian                                 Rs. 160
+070      Gobi-65                                         Rs. 170
+71       Gobi Chilly                                     Rs. 170
+072      Gobi Pepper Fry                                 Rs. 180
+73       BabyCorn Manchurian                             Rs. 180
+74       BabyCorn-65                                     Rs. 200
+75       BabyCorn Chilly/Pepper                          Rs. 200
+076      Mushroom Manchurian                             Rs. 200
+077      Mushroom Chilly                                 Rs. 210
+078      Mushroom-65                                     Rs. 210
+079      Mushroom Pepper Dry                             Rs. 230
+080      Paneer Manchurian                               Rs. 220
+081      Paneer Chilly                                   Rs. 220
+082      Paneer-65                                       Rs. 230
+083      Paneer Pepper Dry                               Rs. 220
+084      Veg Manchurian                                  Rs. 180
+85       Aloo Manchurian                                 Rs. 180
+86       French Fries                                    Rs. 140
+087      Veg Spring Roll                                 Rs. 240
+088      Paneer Kurkure                                  Rs. 240
+089      Paneer Chatpat                                  Rs. 240
+090      Lemon Paneer                                    Rs. 240
+1015     PANEER RESHMI KABAB                             Rs. 220
+1016     PANEER KHANDARI KABAB                           Rs. 220
+1017     PANEER ACHARI TIKKA                             Rs. 220
+1024     suleyman tikka                                  Rs. 220
+1025     paneer roz tikka                                Rs. 220
+1026     Corn Cheese Vada                                Rs. 220
+2030     KASHMIRI VEG PLATTER                            Rs. 220
+2033     Alu Jeera Dry                                   Rs. 180
+2035     Paneer mojeder                                  Rs. 100
+2037     chilly potato                                   Rs. 140
+2039     VEG 99                                          Rs. 200
+903      Babycorn stuffed spinech                        Rs. 220
+1032     PANEER SATTE                                    Rs. 240
+1035     veg ball manchrian                              Rs. 200
+2038     BABYCORN SOWTE                                  Rs. 200
+3036     mushroom kabab                                  Rs. 220
+1230     MUSH SHECZWAN PEPER DRY                         Rs. 220
+1234     HONEY CHILLY POTATO                             Rs. 200
+1236     STUFFED SPINACH IN PANEER                       Rs. 240
+1237     HONG KONG STYLE BABY CORN                       Rs. 220
+1240     CRISPY CORN                                     Rs. 180
+1128     Paneer Kabab                                    Rs. 220
+1231     chinese combo                                   Rs. 200
+1134     spring roll                                     Rs. 220
+1332     CHENNA CHILLY VILLY                             Rs. 180
+995      channa chat pat                                 Rs. 200
+912      Onion Pakoda                                     Rs. 80
+913      Mix Veg Pakoda                                  Rs. 150
+1000     Butter Garlic Pepper Corn                       Rs. 200
+927      idly chilly                                     Rs. 200
+930      GARLICK PEPER CORN                              Rs. 180
+956      Paneer kum pav                                  Rs. 220
+10101    veg momos                                       Rs. 100
+10102    paneer momos                                    Rs. 120
+3018     paneer korivada                                 Rs. 210
+0125     ALOO KABAB                                      Rs. 210
+1252     Mushroom Kurkure                                Rs. 220
+
+[North Starters]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+091      Paneer Lollipop                                 Rs. 200
+092      Mushroom Lollipop                               Rs. 200
+093      Veg Platter                                     Rs. 240
+094      Paneer Finger Fry                               Rs. 180
+095      Harabhara Kabab                                 Rs. 180
+096      Mushroom Tikka                                  Rs. 230
+097      Paneer Tikka                                    Rs. 230
+098      Veg Sheek Kabab                                 Rs. 220
+099      Paneer Sheek Kabab                              Rs. 240
+100      Veg Paneer Sheek Kabab                          Rs. 240
+101      BabyCorn Finger Fry                             Rs. 180
+2032     Tandoori platter                                Rs. 350
+0111     chease corn vada                                Rs. 220
+
+[Special Gravy]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+102      Hariyali Kofta                                  Rs. 240
+103      Paneer Kofta                                    Rs. 240
+104      Veg Kofta                                       Rs. 180
+105      Udupi Gardenia Special Kofta                    Rs. 260
+106      Kaju Paneer Pasand                              Rs. 260
+107      Paneer Sagvali                                  Rs. 240
+108      Veg Patiyala                                    Rs. 240
+109      Udupi Gardenia Special Gravy                    Rs. 280
+110      Mushroom Tikka Masala                           Rs. 250
+111      Paneer Tikka Masala                             Rs. 250
+112      Navarathna Kurma (Sweet)                        Rs. 220
+113      Veg Special sizlar                              Rs. 290
+
+[Tandoori Bread]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+114      Puff Roti (Special)                              Rs. 45
+115      Roti                                             Rs. 35
+116      Butter Roti                                      Rs. 40
+117      Kulcha                                           Rs. 40
+118      Butter Kulcha                                    Rs. 45
+119      Naan                                             Rs. 45
+120      Butter Naan                                      Rs. 50
+121      Paratha                                          Rs. 50
+122      Stuffed Paratha                                  Rs. 70
+123      Stuffed Kulcha                                   Rs. 70
+124      Kashmiri Naan                                   Rs. 110
+125      Garlic Naan                                      Rs. 80
+126      Pudeena Kulcha                                   Rs. 45
+127      Aloo Paratha                                     Rs. 80
+128      Paneer Paratha                                  Rs. 100
+2029     KASHMIRI PANEER TIKKA                           Rs. 220
+401      METHI ROTI                                       Rs. 50
+
+[Raitha]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+129      Mix Raita                                        Rs. 80
+130      Bhoondhi Raita                                   Rs. 80
+131      Pineapple Raita                                  Rs. 80
+132      Cucumber Raita                                   Rs. 80
+
+[North India Curry]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+133      Kaju Masala                                     Rs. 240
+134      Paneer Butter Masala                            Rs. 220
+135      Mushroom Masala                                 Rs. 220
+136      Veg Kollapori                                   Rs. 200
+137      Veg Hydrabadi                                   Rs. 220
+138      Malai Kofta                                     Rs. 220
+139      Kaju Paneer Masala                              Rs. 250
+140      Paneer Burji                                    Rs. 220
+141      Mix Veg Curry                                   Rs. 180
+142      Veg Shahi Kurma                                 Rs. 190
+143      Dum Aloo Punjabi                                Rs. 220
+144      Dum Aloo Kashmiri                               Rs. 220
+145      Kadai Vegetable                                 Rs. 200
+146      Kadai Paneer                                    Rs. 220
+147      Kadai Mushroom                                  Rs. 220
+148      Kadai Baby corn                                 Rs. 200
+149      Dal Fry                                         Rs. 180
+150      Dal Tadka                                       Rs. 190
+151      Palak Paneer                                    Rs. 220
+152      Plain Palak                                     Rs. 180
+153      Shahi Paneer                                    Rs. 200
+154      Dal Palak                                       Rs. 190
+1019     PANEER LABABDAR                                 Rs. 250
+1029     Alu Palak Curry                                 Rs. 180
+3032     ALO GOBI MASALA                                 Rs. 180
+999      Mushroom tava masala                            Rs. 240
+996      channa masala                                   Rs. 180
+955      GREE PEAS MASALA                                Rs. 180
+0156     capsicum masala                                 Rs. 200
+1135     Paneer Kollapuri                                Rs. 220
+0100     Gobi manchurian Semi                            Rs. 180
+
+[Chinese Rice Items]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+155      Veg Fried Rice                                  Rs. 180
+156      Veg triple Fried Rice                           Rs. 220
+157      Veg Schezwan Fried Rice                         Rs. 200
+158      Veg Singapori Fried Rice                        Rs. 200
+159      Veg Lemon Fried Rice                            Rs. 180
+160      Paneer Fried Rice                               Rs. 200
+161      Mushroom Fried Rice                             Rs. 200
+162      Kaju Fried Rice                                 Rs. 220
+1007     Gobi Fried Rice                                 Rs. 180
+950      veg hakka noodles                               Rs. 200
+1131     Mushroom Schezwan Fried Rice                    Rs. 220
+1133     Paneer Schezwan Fried Rice                      Rs. 220
+
+[Noodles]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+163      Kaju Noodles                                    Rs. 240
+164      Veg Noodles                                     Rs. 180
+165      Veg Schezwan Noodles                            Rs. 180
+166      Veg singapori Noodles                           Rs. 200
+167      Mushroom Noodles                                Rs. 210
+168      Paneer Noodles                                  Rs. 210
+169      American Chaps                                  Rs. 240
+
+[Biryani Rice]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+171      Veg Biryani                                     Rs. 220
+172      Mushroom Biryani                                Rs. 240
+173      Paneer Biryani                                  Rs. 240
+174      Handi Biryani                                   Rs. 240
+175      Kashmiri Biryani                                Rs. 240
+176      Mughlai Biryani                                 Rs. 250
+177      Veg Hydrabadi Biryani                           Rs. 250
+178      Kaju Biryani                                    Rs. 240
+179      Udupi Gardenia Special Biryani                  Rs. 280
+900      PALAK KICHADI                                   Rs. 180
+0012     Steem Rice(North)                                Rs. 80
+001      SOUTH GHEE RICE                                  Rs. 90
+024      Pineapple Icecream                               Rs. 80
+
+[Pulao Rice]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+180      Veg Pulav                                       Rs. 200
+181      Mushroom Pulav                                  Rs. 220
+182      Paneer Pulav                                    Rs. 220
+183      BabyCorn PulaV                                  Rs. 210
+184      Peas Pulav                                      Rs. 200
+185      Kaju Pulav                                      Rs. 240
+186      Ghee Rice                                       Rs. 200
+187      Jeera Rice                                      Rs. 180
+
+[Chats]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+188      Pani Puri                                        Rs. 50
+189      Belpuri                                          Rs. 50
+190      Masala Puri                                      Rs. 50
+191      Alu Puri                                         Rs. 50
+192      Sev Puri                                         Rs. 60
+193      Pav Bhaji                                       Rs. 100
+194      Papdi Chats                                      Rs. 60
+195      Dahi Puri                                        Rs. 60
+196      Samosa                                           Rs. 25
+197      Samosa Masala                                    Rs. 60
+198      Raj Kachori                                      Rs. 90
+199      Kachori                                          Rs. 25
+1010     veg grilled sandwich                             Rs. 90
+1021     PANEER GRILLED SANDWICH                         Rs. 120
+1022     MUSHROOM GRILLED SANDWICH                       Rs. 120
+1023     Bread Jam                                        Rs. 40
+12123    corn grilled sandwich                           Rs. 120
+10       Bread Buteer Jaam                                Rs. 70
+
+[Lassi]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+200      Lassi Sweet/Salt                                 Rs. 80
+201      Rose Lassi                                      Rs. 100
+202      Kesar Lassi                                     Rs. 100
+203      Mango Lassi                                     Rs. 100
+204      Butter Milk                                      Rs. 60
+
+[Chill Shakes]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+205      Pomogranate Milk Shake                          Rs. 120
+206      Butter Fruit Milk Shake                         Rs. 140
+207      Banana Milk shake                               Rs. 120
+208      Black Current Shake                             Rs. 120
+209      Cold Coffee                                     Rs. 100
+210      Cold Badam Milk                                 Rs. 100
+211      Chikoo Milk Shake                               Rs. 120
+212      Apple Milk shake                                Rs. 120
+213      Chocolate Milk Shake                            Rs. 120
+214      Vanilla Milk Shake                              Rs. 110
+215      Pista Milk Shake                                Rs. 120
+216      Strawberry Milk shake                           Rs. 120
+217      Rose Milk Shake                                 Rs. 120
+218      Mango Milk Shake (Seasonal)                     Rs. 130
+219      Udupi Gardenia Special Milk sh                  Rs. 140
+99       VENILLA MILK SHAKE                              Rs. 110
+0017     BUTTERSCOTCH SHAKE                              Rs. 120
+
+[Ice Cream Scoop]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+220      Vanilla                                          Rs. 70
+221      Strawberry ICS                                   Rs. 70
+222      Black Current                                    Rs. 80
+224      Butter Scotch                                    Rs. 80
+225      Green Pista                                      Rs. 80
+226      Chocolate                                        Rs. 80
+228      Dry Fruits                                       Rs. 80
+1003     VENILLA ICE CREAM                                Rs. 70
+2034     ice cream single                                 Rs. 40
+4030     sizzling brownie                                Rs. 250
+936      UG SPL ICE CREAM                                Rs. 220
+0123     Pista Icecream                                   Rs. 80
+0124     Mango Icecream                                   Rs. 80
+023      Tutti Frutti Icecream                            Rs. 80
+025      Fig N Honey Icecream                             Rs. 80
+
+[Special Ice Cream]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+230      Gud Bud                                         Rs. 170
+231      Fruits Salad                                    Rs. 120
+232      Fruits Salad With Ice                           Rs. 160
+233      Chocolate Fudg                                  Rs. 150
+234      Raja Rani Special                               Rs. 180
+235      Honey Moon Special                              Rs. 200
+236      Udipi Gardenia Special                          Rs. 220
+237      Chocolate Almond Fudge                          Rs. 180
+238      Titanic Special                                 Rs. 200
+22       JAMOON WITH ICE CREEM                            Rs. 90
+
+[Fresh Fruit Juice]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+223      Mango juice                                     Rs. 100
+239      Moosambi                                         Rs. 90
+241      Grapes                                          Rs. 100
+242      Water Melon                                      Rs. 80
+243      Chikku                                          Rs. 100
+244      Fresh Lime                                       Rs. 60
+245      Mixed Fruit                                     Rs. 120
+246      Pappaya                                          Rs. 90
+247      Apple JUICE                                     Rs. 100
+248      Orange                                          Rs. 100
+249      Mint Lemon Juice                                 Rs. 80
+250      Lime Soda                                       Rs. 100
+251      Falooda                                         Rs. 120
+1008     Muskmelon juice                                  Rs. 80
+1027     pomogranut juice                                Rs. 100
+3035     kivi juice                                      Rs. 120
+1129     Dragon juice                                    Rs. 120
+1880     Lime Juice                                       Rs. 70
+1100     DRY fruit milk shake                            Rs. 150
+1212     Mosambi Solid                                   Rs. 120
+960      muskmelon milk shake                            Rs. 100
+55       ORANGE soda                                     Rs. 120
+26       OREO MILK SHAKE                                 Rs. 120
+27       PULPY GRAPE                                     Rs. 120
+002      pomogranate solid                               Rs. 200
+012      PINEAPPLE JUICE                                 Rs. 100
+0122     ORANGE SOLID                                    Rs. 120
+
+[MISC]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+1002     DAL KICHADI                                     Rs. 180
+1028     chapathi                                         Rs. 60
+1030     curd                                             Rs. 20
+3040     coconut hilige                                   Rs. 30
+1031     American Sandwich                               Rs. 120
+1232     extra pav                                        Rs. 40
+1233     cut fruits                                       Rs. 60
+1127     Jamoon                                           Rs. 30
+1111     VEG CHEESE GRILLED SANDWICH                     Rs. 120
+2221     south meals mini                                Rs. 130
+914      paneer pokoda                                   Rs. 125
+915      capsicum pacoda                                 Rs. 135
+916      Babycorn pakoda                                  Rs. 95
+917      Alo Pakoda                                       Rs. 95
+918      Mushroom pakoda                                 Rs. 135
+935      BONDA SOUP                                       Rs. 80
+013      PARCEL CHARGES                                   Rs. 10
+014      PARCEL CHARGES 2                                 Rs. 20
+
+[WATER]
+Code     Item Name                                         Price
+--------------------------------------------------------------------
+01       BAILLEY ONE 1LTR                                 Rs. 30
+16       WATER UG 1LTS                                    Rs. 30
+02       BAILLEY PURPLE 1LTR                              Rs. 20

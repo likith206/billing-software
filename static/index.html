@@ -315,6 +315,38 @@
             <input type="text" id="compGstin" class="dos-input" />
             <label>RECEIPT FOOTER</label>
             <input type="text" id="compFooter" class="dos-input" />
+            <label>THERMAL PRINTER (SILENT DIRECT PRINT + AUTO-CUT)</label>
+            <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+              <select id="compPrinter" class="dos-select full">
+                <option value="">Browser Print Dialog</option>
+              </select>
+              <button type="button" id="refreshPrintersBtn" class="dos-btn sm">REFRESH</button>
+              <button type="button" id="testPrinterBtn" class="dos-btn sm">TEST</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:6px;">
+              <div>
+                <label style="margin-top:2px;">PAPER WIDTH</label>
+                <select id="compPaperWidth" class="dos-select full">
+                  <option value="80mm">80mm</option>
+                  <option value="58mm">58mm</option>
+                </select>
+              </div>
+              <div>
+                <label style="margin-top:2px;">FONT SIZE</label>
+                <input type="number" id="compFontSize" class="dos-input" min="8" max="16" value="11" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">FEED LINES</label>
+                <input type="number" id="compFeedLines" class="dos-input" min="0" max="10" value="3" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">BOLD TEXT</label>
+                <select id="compPrintBold" class="dos-select full">
+                  <option value="0">Normal</option>
+                  <option value="1">Bold</option>
+                </select>
+              </div>
+            </div>
             <label>PAYMENT SCANNER / UPI QR IMAGE</label>
             <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
               <input type="file" id="compQrFile" accept="image/*" class="dos-input" style="padding:3px;" />

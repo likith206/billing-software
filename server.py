@@ -457,6 +457,16 @@ def init_db() -> None:
             comp_cols = [r["name"] for r in conn.execute("PRAGMA table_info(company_profile)").fetchall()]
             if "payment_qr" not in comp_cols:
                 conn.execute("ALTER TABLE company_profile ADD COLUMN payment_qr TEXT NOT NULL DEFAULT ''")
+            if "thermal_printer" not in comp_cols:
+                conn.execute("ALTER TABLE company_profile ADD COLUMN thermal_printer TEXT NOT NULL DEFAULT ''")
+            if "print_paper_width" not in comp_cols:
+                conn.execute("ALTER TABLE company_profile ADD COLUMN print_paper_width TEXT NOT NULL DEFAULT '80mm'")
+            if "print_font_size" not in comp_cols:
+                conn.execute("ALTER TABLE company_profile ADD COLUMN print_font_size INTEGER NOT NULL DEFAULT 11")
+            if "print_feed_lines" not in comp_cols:
+                conn.execute("ALTER TABLE company_profile ADD COLUMN print_feed_lines INTEGER NOT NULL DEFAULT 3")
+            if "print_bold" not in comp_cols:
+                conn.execute("ALTER TABLE company_profile ADD COLUMN print_bold INTEGER NOT NULL DEFAULT 0")
 
             user_cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
             if "must_change_password" not in user_cols:
@@ -629,6 +639,94 @@ def get_unlock_at(dt: datetime | None = None) -> str:
     now = dt or datetime.now()
     unlock = now + timedelta(hours=4)
     return unlock.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def list_windows_printers() -> list[str]:
+    """Return installed Windows printer names using winspool.drv, or [] on non-Windows."""
+    if os.name != "nt":
+        return []
+    import ctypes
+    from ctypes import wintypes
+
+    winspool = ctypes.WinDLL("winspool.drv")
+    PRINTER_ENUM_LOCAL = 0x00000002
+    PRINTER_ENUM_CONNECTIONS = 0x00000004
+
+    class PRINTER_INFO_4(ctypes.Structure):
+        _fields_ = [
+            ("pPrinterName", wintypes.LPWSTR),
+            ("pServerName", wintypes.LPWSTR),
+            ("Attributes", wintypes.DWORD),
+        ]
+
+    needed = wintypes.DWORD(0)
+    returned = wintypes.DWORD(0)
+    flags = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS
+    winspool.EnumPrintersW(flags, None, 4, None, 0, ctypes.byref(needed), ctypes.byref(returned))
+    if needed.value == 0:
+        return []
+    buf = (ctypes.c_byte * needed.value)()
+    if not winspool.EnumPrintersW(flags, None, 4, buf, needed.value, ctypes.byref(needed), ctypes.byref(returned)):
+        return []
+    arr = ctypes.cast(buf, ctypes.POINTER(PRINTER_INFO_4))
+    return [arr[i].pPrinterName for i in range(returned.value) if arr[i].pPrinterName]
+
+
+def raw_print_thermal(
+    printer_name: str,
+    text: str,
+    *,
+    font_size: int = 11,
+    feed_lines: int = 3,
+    bold: bool = False,
+) -> None:
+    """Send raw ESC/POS receipt text and auto-cut command directly to a Windows thermal printer."""
+    if os.name != "nt":
+        raise ValidationError("Direct raw thermal printing is only supported on Windows")
+    import ctypes
+    from ctypes import wintypes
+
+    winspool = ctypes.WinDLL("winspool.drv")
+
+    class DOC_INFO_1(ctypes.Structure):
+        _fields_ = [
+            ("pDocName", wintypes.LPWSTR),
+            ("pOutputFile", wintypes.LPWSTR),
+            ("pDatatype", wintypes.LPWSTR),
+        ]
+
+    h_printer = wintypes.HANDLE()
+    if not winspool.OpenPrinterW(printer_name, ctypes.byref(h_printer), None):
+        raise ValidationError(f"Could not open printer: {printer_name}")
+
+    try:
+        doc_info = DOC_INFO_1("Udupi POS Receipt", None, "RAW")
+        job_id = winspool.StartDocPrinterW(h_printer, 1, ctypes.byref(doc_info))
+        if job_id <= 0:
+            raise ValidationError(f"Failed to start print job on {printer_name}")
+        try:
+            winspool.StartPagePrinter(h_printer)
+            font_cmd = b"\x1bM\x01" if font_size <= 9 else b"\x1bM\x00"
+            size_cmd = b"\x1d!\x11" if font_size >= 15 else (b"\x1d!\x01" if font_size >= 13 else b"\x1d!\x00")
+            bold_cmd = b"\x1bE\x01" if bold else b"\x1bE\x00"
+            feed_cmd = b"\n" * max(0, min(10, int(feed_lines)))
+            payload = (
+                b"\x1b@"
+                + font_cmd
+                + size_cmd
+                + bold_cmd
+                + text.rstrip("\r\n").encode("cp437", errors="replace")
+                + feed_cmd
+                + b"\x1dV\x42\x00"
+            )
+            written = wintypes.DWORD(0)
+            if not winspool.WritePrinter(h_printer, payload, len(payload), ctypes.byref(written)):
+                raise ValidationError(f"Failed to write to printer: {printer_name}")
+            winspool.EndPagePrinter(h_printer)
+        finally:
+            winspool.EndDocPrinter(h_printer)
+    finally:
+        winspool.ClosePrinter(h_printer)
 
 
 def _parse_item_import_line(line: str, default_group: str | None) -> tuple[str | None, str, str, str | None] | None:
@@ -975,6 +1073,12 @@ class POSHandler(SimpleHTTPRequestHandler):
                     "session": public_session,
                 }
             )
+
+        if path == "/api/printers":
+            with open_conn() as conn:
+                if not self._require_auth(conn, roles=VALID_ROLES):
+                    return
+            return self._send_json({"printers": list_windows_printers()})
 
         if path == "/api/bootstrap":
             with open_conn() as conn:
@@ -1598,6 +1702,40 @@ class POSHandler(SimpleHTTPRequestHandler):
                     )
             return self._send_json({"bill": bill, "items": items}, 201)
 
+        if path == "/api/print/raw":
+            try:
+                data = self._read_json()
+                text = data.get("text")
+                if not isinstance(text, str) or not text.strip():
+                    raise ValidationError("Receipt text is required")
+                override_printer = parse_str(data.get("printer_name", ""), "printer_name", max_len=160)
+            except ValidationError as e:
+                return self._send_json({"error": str(e)}, 400)
+
+            with open_conn() as conn:
+                if not self._require_auth(conn, roles=VALID_ROLES, require_csrf=True):
+                    return
+                row = conn.execute(
+                    "SELECT thermal_printer, print_font_size, print_feed_lines, print_bold FROM company_profile WHERE id = 1"
+                ).fetchone()
+                printer_name = override_printer or (row["thermal_printer"] if row else "")
+                font_size = int(row["print_font_size"]) if row and row["print_font_size"] is not None else 11
+                feed_lines = int(row["print_feed_lines"]) if row and row["print_feed_lines"] is not None else 3
+                bold = bool(row["print_bold"]) if row else False
+            if not printer_name:
+                return self._send_json({"error": "No thermal printer configured in F5 SETUP"}, 400)
+            try:
+                raw_print_thermal(
+                    printer_name,
+                    text,
+                    font_size=font_size,
+                    feed_lines=feed_lines,
+                    bold=bold,
+                )
+            except ValidationError as e:
+                return self._send_json({"error": str(e)}, 400)
+            return self._send_json({"ok": True, "printer": printer_name})
+
         if path == "/api/kots":
             try:
                 data = self._read_json()
@@ -1921,6 +2059,19 @@ class POSHandler(SimpleHTTPRequestHandler):
                 phone = parse_str(data.get("phone", ""), "phone", max_len=40)
                 gstin = parse_str(data.get("gstin", ""), "gstin", max_len=32)
                 receipt_footer = parse_str(data.get("receipt_footer", ""), "receipt_footer", max_len=200)
+                thermal_printer = parse_str(data.get("thermal_printer", ""), "thermal_printer", max_len=160)
+                print_paper_width = parse_str(
+                    data.get("print_paper_width", "80mm") or "80mm", "print_paper_width", max_len=16
+                )
+                if print_paper_width not in ("80mm", "58mm"):
+                    raise ValidationError("print_paper_width must be 80mm or 58mm")
+                print_font_size = parse_int(
+                    data.get("print_font_size", 11), "print_font_size", min_val=8, max_val=16, default=11
+                )
+                print_feed_lines = parse_int(
+                    data.get("print_feed_lines", 3), "print_feed_lines", min_val=0, max_val=10, default=3
+                )
+                print_bold = 1 if data.get("print_bold") else 0
                 payment_qr = data.get("payment_qr", "") or ""
                 if not isinstance(payment_qr, str):
                     raise ValidationError("Invalid QR image format")
@@ -1936,10 +2087,16 @@ class POSHandler(SimpleHTTPRequestHandler):
                     conn.execute(
                         """
                         UPDATE company_profile
-                        SET name = ?, tagline = ?, address = ?, phone = ?, gstin = ?, receipt_footer = ?, payment_qr = ?
+                        SET name = ?, tagline = ?, address = ?, phone = ?, gstin = ?, receipt_footer = ?,
+                            payment_qr = ?, thermal_printer = ?, print_paper_width = ?,
+                            print_font_size = ?, print_feed_lines = ?, print_bold = ?
                         WHERE id = 1
                         """,
-                        (name, tagline, address, phone, gstin, receipt_footer, payment_qr),
+                        (
+                            name, tagline, address, phone, gstin, receipt_footer,
+                            payment_qr, thermal_printer, print_paper_width,
+                            print_font_size, print_feed_lines, print_bold,
+                        ),
                     )
             return self._send_json({"ok": True})
 
