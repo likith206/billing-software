@@ -376,9 +376,17 @@ function openReceiptModal(title, text, showQr = false) {
 }
 
 async function printReceiptDirect(title, text, showQr = false) {
-  if (state.company && state.company.thermal_printer && text) {
+  const configured = state.company ? state.company.thermal_printer : "";
+  const effectivePrinter =
+    configured === "__BROWSER__"
+      ? ""
+      : configured || (state.company && state.company.auto_thermal_printer) || "";
+  if (effectivePrinter && text) {
     try {
-      await api("/api/print/raw", { method: "POST", body: JSON.stringify({ text }) });
+      await api("/api/print/raw", {
+        method: "POST",
+        body: JSON.stringify({ text, printer_name: effectivePrinter }),
+      });
       document.getElementById("entryCode")?.focus();
       return;
     } catch (e) {
@@ -709,10 +717,14 @@ async function loadPrintersDropdown() {
   try {
     const data = await api("/api/printers");
     const printers = data.printers || [];
-    const opts = ['<option value="">Browser Print Dialog</option>'].concat(
+    const autoName = data.auto_printer ? ` (${data.auto_printer})` : " (none detected)";
+    const opts = [
+      `<option value="">Auto: Connected Thermal Printer${escHtml(autoName)}</option>`,
+      `<option value="__BROWSER__">Browser Print Dialog</option>`,
+    ].concat(
       printers.map((p) => `<option value="${escHtml(p)}">${escHtml(p)}</option>`)
     );
-    if (saved && !printers.includes(saved)) {
+    if (saved && saved !== "__BROWSER__" && !printers.includes(saved)) {
       opts.push(`<option value="${escHtml(saved)}">${escHtml(saved)} (offline)</option>`);
     }
     sel.innerHTML = opts.join("");
@@ -1046,7 +1058,7 @@ function wireEvents() {
   document.getElementById("refreshPrintersBtn").onclick = loadPrintersDropdown;
   document.getElementById("testPrinterBtn").onclick = async () => {
     const printer = document.getElementById("compPrinter").value;
-    if (!printer) return showToast("Select a thermal printer first!");
+    if (printer === "__BROWSER__") return showToast("Browser Print mode selected — pick Auto or a thermal printer to test raw print!");
     await api("/api/print/raw", {
       method: "POST",
       body: JSON.stringify({
@@ -1054,7 +1066,7 @@ function wireEvents() {
         text: `${state.company.name || "Udupi Gardenia"}\n----------------------------------------\nTEST PRINT OK\nAuto-cut check\n----------------------------------------`,
       }),
     });
-    showToast(`Test receipt sent to ${printer}`);
+    showToast("Test receipt sent to thermal printer");
   };
 
   document.getElementById("companyForm").onsubmit = async (e) => {

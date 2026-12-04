@@ -1,0 +1,2606 @@
+[
+  {
+    "group": "hot Bevarages",
+    "sort_order": 1,
+    "items": [
+      [
+        "2",
+        "Coffee",
+        35.0,
+        5.0
+      ],
+      [
+        "3",
+        "TEA",
+        35.0,
+        5.0
+      ],
+      [
+        "003",
+        "Horlicks",
+        40.0,
+        5.0
+      ],
+      [
+        "4",
+        "Badam milk",
+        40.0,
+        5.0
+      ],
+      [
+        "05",
+        "Black tea",
+        35.0,
+        5.0
+      ],
+      [
+        "06",
+        "Black Coffee",
+        35.0,
+        5.0
+      ],
+      [
+        "007",
+        "Lemon tea",
+        40.0,
+        5.0
+      ],
+      [
+        "14",
+        "coffe out",
+        30.0,
+        5.0
+      ],
+      [
+        "1020",
+        "MILK",
+        35.0,
+        5.0
+      ],
+      [
+        "3031",
+        "Tea out",
+        30.0,
+        5.0
+      ],
+      [
+        "1238",
+        "Boost",
+        40.0,
+        5.0
+      ],
+      [
+        "1239",
+        "BORNVITA",
+        40.0,
+        5.0
+      ],
+      [
+        "2211",
+        "GINGER COFFE",
+        40.0,
+        5.0
+      ],
+      [
+        "2212",
+        "GINGER TEA",
+        40.0,
+        5.0
+      ],
+      [
+        "1037",
+        "Bela Tea",
+        40.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Breakfast",
+    "sort_order": 2,
+    "items": [
+      [
+        "5",
+        "Idly (2 Nos)",
+        50.0,
+        5.0
+      ],
+      [
+        "6",
+        "Idly (2 Nos) Vada (1 Nos)",
+        100.0,
+        5.0
+      ],
+      [
+        "010",
+        "Vada (1 Nos)",
+        50.0,
+        5.0
+      ],
+      [
+        "011",
+        "Idly (3Nos)",
+        80.0,
+        5.0
+      ],
+      [
+        "12",
+        "1 Idly 1Vada",
+        75.0,
+        5.0
+      ],
+      [
+        "8",
+        "Khara Bath",
+        50.0,
+        5.0
+      ],
+      [
+        "7",
+        "Kesari Bath",
+        50.0,
+        5.0
+      ],
+      [
+        "9",
+        "Chow Chow Bath",
+        100.0,
+        5.0
+      ],
+      [
+        "016",
+        "Rava Idly",
+        50.0,
+        5.0
+      ],
+      [
+        "017",
+        "Pudeena Rava Idly",
+        50.0,
+        5.0
+      ],
+      [
+        "018",
+        "Sabbakki Rava Idly",
+        60.0,
+        5.0
+      ],
+      [
+        "019",
+        "Vegetable Rava Idly",
+        60.0,
+        5.0
+      ],
+      [
+        "020",
+        "Mini Idly",
+        80.0,
+        5.0
+      ],
+      [
+        "022",
+        "Poori",
+        90.0,
+        5.0
+      ],
+      [
+        "23",
+        "Curd Vada",
+        60.0,
+        5.0
+      ],
+      [
+        "11",
+        "Rice Bath",
+        80.0,
+        5.0
+      ],
+      [
+        "21",
+        "TATTE IDLY",
+        40.0,
+        5.0
+      ],
+      [
+        "1009",
+        "Single idly",
+        30.0,
+        5.0
+      ],
+      [
+        "1014",
+        "MANGALORE BUNS",
+        40.0,
+        5.0
+      ],
+      [
+        "1018",
+        "MADDUR VADA",
+        30.0,
+        5.0
+      ],
+      [
+        "2040",
+        "PUDINA IDLY",
+        50.0,
+        5.0
+      ],
+      [
+        "1242",
+        "shavige bath",
+        60.0,
+        5.0
+      ],
+      [
+        "1244",
+        "AVALAKKI BATH",
+        60.0,
+        5.0
+      ],
+      [
+        "1122",
+        "Navane Belebath",
+        90.0,
+        5.0
+      ],
+      [
+        "1132",
+        "spl curd rice",
+        80.0,
+        5.0
+      ],
+      [
+        "925",
+        "PULIYOGARE CURD",
+        100.0,
+        5.0
+      ],
+      [
+        "926",
+        "LEMON RICE",
+        70.0,
+        5.0
+      ],
+      [
+        "111111",
+        "special curd rice",
+        150.0,
+        5.0
+      ],
+      [
+        "940",
+        "Ghee Pudi Tatte Idly",
+        70.0,
+        5.0
+      ],
+      [
+        "945",
+        "SWEET PONGAL",
+        100.0,
+        5.0
+      ],
+      [
+        "44",
+        "SOUTH MUSHROOM BIRIYANI",
+        100.0,
+        5.0
+      ],
+      [
+        "0010",
+        "Bread Pulav",
+        90.0,
+        5.0
+      ],
+      [
+        "2150",
+        "Akki Roti",
+        80.0,
+        5.0
+      ],
+      [
+        "1251",
+        "Pesarattu Dosa",
+        90.0,
+        5.0
+      ],
+      [
+        "00100",
+        "mini breakfast",
+        130.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Combo Mini Breakfast",
+    "sort_order": 3,
+    "items": [
+      [
+        "28",
+        "Bisibelebath",
+        90.0,
+        5.0
+      ],
+      [
+        "29",
+        "Ghee Pongal",
+        90.0,
+        5.0
+      ],
+      [
+        "30",
+        "Curd Rice",
+        80.0,
+        5.0
+      ],
+      [
+        "1011",
+        "Combo Tiffen",
+        150.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Variety Dosa",
+    "sort_order": 4,
+    "items": [
+      [
+        "31",
+        "Ghee Masala Dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "32",
+        "Butter Masala Dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "033",
+        "Plain Dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "034",
+        "Onion Dosa",
+        120.0,
+        5.0
+      ],
+      [
+        "035",
+        "Set Dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "036",
+        "Rava Dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "037",
+        "Rava Onion Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "038",
+        "Paper Plain Dosa",
+        120.0,
+        5.0
+      ],
+      [
+        "039",
+        "Paper Masala Dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "040",
+        "Rava Masala Dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "041",
+        "Open Butter Masala Dosa",
+        120.0,
+        5.0
+      ],
+      [
+        "1005",
+        "Masala dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "1006",
+        "plain ghee dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "2031",
+        "mysore masala dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "901",
+        "Jack Fruit Dosa",
+        80.0,
+        5.0
+      ],
+      [
+        "902",
+        "Ghee roast",
+        110.0,
+        5.0
+      ],
+      [
+        "1235",
+        "BUTTER PLAIN DOSA",
+        120.0,
+        5.0
+      ],
+      [
+        "1243",
+        "combo dose",
+        200.0,
+        5.0
+      ],
+      [
+        "1130",
+        "Banana dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "941",
+        "GHEE Podi Masala Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "56",
+        "cheese PANEER/MYSORE MASALA",
+        160.0,
+        5.0
+      ],
+      [
+        "35",
+        "UPMA MASALA DOSA",
+        130.0,
+        5.0
+      ],
+      [
+        "1124",
+        "Paper Butter Masala Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "1125",
+        "Paper Ghee Masala Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "1126",
+        "Ghee Set Dosa",
+        120.0,
+        5.0
+      ],
+      [
+        "300",
+        "Ghee Podi Dosa",
+        120.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Today Special Dosa",
+    "sort_order": 5,
+    "items": [
+      [
+        "042",
+        "Paneer Masala Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "043",
+        "Mushroom Masala dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "044",
+        "Palak Masala dosa",
+        130.0,
+        5.0
+      ],
+      [
+        "045",
+        "Neer Dosa",
+        110.0,
+        5.0
+      ],
+      [
+        "46",
+        "Cheese Masala dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "047",
+        "Vegetable Dosa",
+        140.0,
+        5.0
+      ],
+      [
+        "048",
+        "Ragi Dosa",
+        100.0,
+        5.0
+      ],
+      [
+        "049",
+        "Udupi Gardenia Special Dosa",
+        150.0,
+        5.0
+      ],
+      [
+        "1123",
+        "PIZZA DOSA",
+        140.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Lunch",
+    "sort_order": 6,
+    "items": [
+      [
+        "051",
+        "North Indian Meals",
+        220.0,
+        5.0
+      ],
+      [
+        "170",
+        "extra white rice bowl",
+        60.0,
+        5.0
+      ],
+      [
+        "1033",
+        "Spl holige meals",
+        230.0,
+        5.0
+      ],
+      [
+        "1222",
+        "holige meals",
+        230.0,
+        5.0
+      ],
+      [
+        "15",
+        "SOUTH LTD MEAL",
+        180.0,
+        5.0
+      ],
+      [
+        "2216",
+        "MINI MEALS",
+        130.0,
+        5.0
+      ],
+      [
+        "301",
+        "spl meals",
+        250.0,
+        5.0
+      ],
+      [
+        "942",
+        "ONION RAITA",
+        60.0,
+        5.0
+      ],
+      [
+        "951",
+        "MEALS 15",
+        150.0,
+        5.0
+      ],
+      [
+        "25",
+        "south mini meals",
+        130.0,
+        5.0
+      ],
+      [
+        "01324",
+        "SOUTH SPL MEALS",
+        220.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Papad",
+    "sort_order": 7,
+    "items": [
+      [
+        "52",
+        "Fried Papad",
+        50.0,
+        5.0
+      ],
+      [
+        "053",
+        "Roasted Papad",
+        50.0,
+        5.0
+      ],
+      [
+        "054",
+        "Masala Papad",
+        80.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Soup",
+    "sort_order": 8,
+    "items": [
+      [
+        "055",
+        "Tomato Soup",
+        100.0,
+        5.0
+      ],
+      [
+        "056",
+        "Sweet corn Soup",
+        90.0,
+        5.0
+      ],
+      [
+        "057",
+        "Hot & Sour soup",
+        120.0,
+        5.0
+      ],
+      [
+        "058",
+        "Veg Munchow Soup",
+        120.0,
+        5.0
+      ],
+      [
+        "059",
+        "Veg Clear Soup",
+        110.0,
+        5.0
+      ],
+      [
+        "060",
+        "Veg Lang Pang Soup",
+        120.0,
+        5.0
+      ],
+      [
+        "061",
+        "Veg Spicy Soup",
+        120.0,
+        5.0
+      ],
+      [
+        "062",
+        "Mushroom Soup",
+        120.0,
+        5.0
+      ],
+      [
+        "63",
+        "French Onion Soup",
+        150.0,
+        5.0
+      ],
+      [
+        "064",
+        "Veg Noodles Soup",
+        140.0,
+        5.0
+      ],
+      [
+        "65",
+        "Ginger Soup",
+        120.0,
+        5.0
+      ],
+      [
+        "70",
+        "Lemon Coriender Soup",
+        100.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Salad",
+    "sort_order": 9,
+    "items": [
+      [
+        "066",
+        "Green Salad",
+        80.0,
+        5.0
+      ],
+      [
+        "67",
+        "Cucumber Salad",
+        80.0,
+        5.0
+      ],
+      [
+        "068",
+        "Tomato Salad",
+        80.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Chinese Starters",
+    "sort_order": 10,
+    "items": [
+      [
+        "69",
+        "Gobi Manchurian",
+        160.0,
+        5.0
+      ],
+      [
+        "070",
+        "Gobi-65",
+        170.0,
+        5.0
+      ],
+      [
+        "71",
+        "Gobi Chilly",
+        170.0,
+        5.0
+      ],
+      [
+        "072",
+        "Gobi Pepper Fry",
+        180.0,
+        5.0
+      ],
+      [
+        "73",
+        "BabyCorn Manchurian",
+        180.0,
+        5.0
+      ],
+      [
+        "74",
+        "BabyCorn-65",
+        200.0,
+        5.0
+      ],
+      [
+        "75",
+        "BabyCorn Chilly/Pepper",
+        200.0,
+        5.0
+      ],
+      [
+        "076",
+        "Mushroom Manchurian",
+        200.0,
+        5.0
+      ],
+      [
+        "077",
+        "Mushroom Chilly",
+        210.0,
+        5.0
+      ],
+      [
+        "078",
+        "Mushroom-65",
+        210.0,
+        5.0
+      ],
+      [
+        "079",
+        "Mushroom Pepper Dry",
+        230.0,
+        5.0
+      ],
+      [
+        "080",
+        "Paneer Manchurian",
+        220.0,
+        5.0
+      ],
+      [
+        "081",
+        "Paneer Chilly",
+        220.0,
+        5.0
+      ],
+      [
+        "082",
+        "Paneer-65",
+        230.0,
+        5.0
+      ],
+      [
+        "083",
+        "Paneer Pepper Dry",
+        220.0,
+        5.0
+      ],
+      [
+        "084",
+        "Veg Manchurian",
+        180.0,
+        5.0
+      ],
+      [
+        "85",
+        "Aloo Manchurian",
+        180.0,
+        5.0
+      ],
+      [
+        "86",
+        "French Fries",
+        140.0,
+        5.0
+      ],
+      [
+        "087",
+        "Veg Spring Roll",
+        240.0,
+        5.0
+      ],
+      [
+        "088",
+        "Paneer Kurkure",
+        240.0,
+        5.0
+      ],
+      [
+        "089",
+        "Paneer Chatpat",
+        240.0,
+        5.0
+      ],
+      [
+        "090",
+        "Lemon Paneer",
+        240.0,
+        5.0
+      ],
+      [
+        "1015",
+        "PANEER RESHMI KABAB",
+        220.0,
+        5.0
+      ],
+      [
+        "1016",
+        "PANEER KHANDARI KABAB",
+        220.0,
+        5.0
+      ],
+      [
+        "1017",
+        "PANEER ACHARI TIKKA",
+        220.0,
+        5.0
+      ],
+      [
+        "1024",
+        "suleyman tikka",
+        220.0,
+        5.0
+      ],
+      [
+        "1025",
+        "paneer roz tikka",
+        220.0,
+        5.0
+      ],
+      [
+        "1026",
+        "Corn Cheese Vada",
+        220.0,
+        5.0
+      ],
+      [
+        "2030",
+        "KASHMIRI VEG PLATTER",
+        220.0,
+        5.0
+      ],
+      [
+        "2033",
+        "Alu Jeera Dry",
+        180.0,
+        5.0
+      ],
+      [
+        "2035",
+        "Paneer mojeder",
+        100.0,
+        5.0
+      ],
+      [
+        "2037",
+        "chilly potato",
+        140.0,
+        5.0
+      ],
+      [
+        "2039",
+        "VEG 99",
+        200.0,
+        5.0
+      ],
+      [
+        "903",
+        "Babycorn stuffed spinech",
+        220.0,
+        5.0
+      ],
+      [
+        "1032",
+        "PANEER SATTE",
+        240.0,
+        5.0
+      ],
+      [
+        "1035",
+        "veg ball manchrian",
+        200.0,
+        5.0
+      ],
+      [
+        "2038",
+        "BABYCORN SOWTE",
+        200.0,
+        5.0
+      ],
+      [
+        "3036",
+        "mushroom kabab",
+        220.0,
+        5.0
+      ],
+      [
+        "1230",
+        "MUSH SHECZWAN PEPER DRY",
+        220.0,
+        5.0
+      ],
+      [
+        "1234",
+        "HONEY CHILLY POTATO",
+        200.0,
+        5.0
+      ],
+      [
+        "1236",
+        "STUFFED SPINACH IN PANEER",
+        240.0,
+        5.0
+      ],
+      [
+        "1237",
+        "HONG KONG STYLE BABY CORN",
+        220.0,
+        5.0
+      ],
+      [
+        "1240",
+        "CRISPY CORN",
+        180.0,
+        5.0
+      ],
+      [
+        "1128",
+        "Paneer Kabab",
+        220.0,
+        5.0
+      ],
+      [
+        "1231",
+        "chinese combo",
+        200.0,
+        5.0
+      ],
+      [
+        "1134",
+        "spring roll",
+        220.0,
+        5.0
+      ],
+      [
+        "1332",
+        "CHENNA CHILLY VILLY",
+        180.0,
+        5.0
+      ],
+      [
+        "995",
+        "channa chat pat",
+        200.0,
+        5.0
+      ],
+      [
+        "912",
+        "Onion Pakoda",
+        80.0,
+        5.0
+      ],
+      [
+        "913",
+        "Mix Veg Pakoda",
+        150.0,
+        5.0
+      ],
+      [
+        "1000",
+        "Butter Garlic Pepper Corn",
+        200.0,
+        5.0
+      ],
+      [
+        "927",
+        "idly chilly",
+        200.0,
+        5.0
+      ],
+      [
+        "930",
+        "GARLICK PEPER CORN",
+        180.0,
+        5.0
+      ],
+      [
+        "956",
+        "Paneer kum pav",
+        220.0,
+        5.0
+      ],
+      [
+        "10101",
+        "veg momos",
+        100.0,
+        5.0
+      ],
+      [
+        "10102",
+        "paneer momos",
+        120.0,
+        5.0
+      ],
+      [
+        "3018",
+        "paneer korivada",
+        210.0,
+        5.0
+      ],
+      [
+        "0125",
+        "ALOO KABAB",
+        210.0,
+        5.0
+      ],
+      [
+        "1252",
+        "Mushroom Kurkure",
+        220.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "North Starters",
+    "sort_order": 11,
+    "items": [
+      [
+        "091",
+        "Paneer Lollipop",
+        200.0,
+        5.0
+      ],
+      [
+        "092",
+        "Mushroom Lollipop",
+        200.0,
+        5.0
+      ],
+      [
+        "093",
+        "Veg Platter",
+        240.0,
+        5.0
+      ],
+      [
+        "094",
+        "Paneer Finger Fry",
+        180.0,
+        5.0
+      ],
+      [
+        "095",
+        "Harabhara Kabab",
+        180.0,
+        5.0
+      ],
+      [
+        "096",
+        "Mushroom Tikka",
+        230.0,
+        5.0
+      ],
+      [
+        "097",
+        "Paneer Tikka",
+        230.0,
+        5.0
+      ],
+      [
+        "098",
+        "Veg Sheek Kabab",
+        220.0,
+        5.0
+      ],
+      [
+        "099",
+        "Paneer Sheek Kabab",
+        240.0,
+        5.0
+      ],
+      [
+        "100",
+        "Veg Paneer Sheek Kabab",
+        240.0,
+        5.0
+      ],
+      [
+        "101",
+        "BabyCorn Finger Fry",
+        180.0,
+        5.0
+      ],
+      [
+        "2032",
+        "Tandoori platter",
+        350.0,
+        5.0
+      ],
+      [
+        "0111",
+        "chease corn vada",
+        220.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Special Gravy",
+    "sort_order": 12,
+    "items": [
+      [
+        "102",
+        "Hariyali Kofta",
+        240.0,
+        5.0
+      ],
+      [
+        "103",
+        "Paneer Kofta",
+        240.0,
+        5.0
+      ],
+      [
+        "104",
+        "Veg Kofta",
+        180.0,
+        5.0
+      ],
+      [
+        "105",
+        "Udupi Gardenia Special Kofta",
+        260.0,
+        5.0
+      ],
+      [
+        "106",
+        "Kaju Paneer Pasand",
+        260.0,
+        5.0
+      ],
+      [
+        "107",
+        "Paneer Sagvali",
+        240.0,
+        5.0
+      ],
+      [
+        "108",
+        "Veg Patiyala",
+        240.0,
+        5.0
+      ],
+      [
+        "109",
+        "Udupi Gardenia Special Gravy",
+        280.0,
+        5.0
+      ],
+      [
+        "110",
+        "Mushroom Tikka Masala",
+        250.0,
+        5.0
+      ],
+      [
+        "111",
+        "Paneer Tikka Masala",
+        250.0,
+        5.0
+      ],
+      [
+        "112",
+        "Navarathna Kurma (Sweet)",
+        220.0,
+        5.0
+      ],
+      [
+        "113",
+        "Veg Special sizlar",
+        290.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Tandoori Bread",
+    "sort_order": 13,
+    "items": [
+      [
+        "114",
+        "Puff Roti (Special)",
+        45.0,
+        5.0
+      ],
+      [
+        "115",
+        "Roti",
+        35.0,
+        5.0
+      ],
+      [
+        "116",
+        "Butter Roti",
+        40.0,
+        5.0
+      ],
+      [
+        "117",
+        "Kulcha",
+        40.0,
+        5.0
+      ],
+      [
+        "118",
+        "Butter Kulcha",
+        45.0,
+        5.0
+      ],
+      [
+        "119",
+        "Naan",
+        45.0,
+        5.0
+      ],
+      [
+        "120",
+        "Butter Naan",
+        50.0,
+        5.0
+      ],
+      [
+        "121",
+        "Paratha",
+        50.0,
+        5.0
+      ],
+      [
+        "122",
+        "Stuffed Paratha",
+        70.0,
+        5.0
+      ],
+      [
+        "123",
+        "Stuffed Kulcha",
+        70.0,
+        5.0
+      ],
+      [
+        "124",
+        "Kashmiri Naan",
+        110.0,
+        5.0
+      ],
+      [
+        "125",
+        "Garlic Naan",
+        80.0,
+        5.0
+      ],
+      [
+        "126",
+        "Pudeena Kulcha",
+        45.0,
+        5.0
+      ],
+      [
+        "127",
+        "Aloo Paratha",
+        80.0,
+        5.0
+      ],
+      [
+        "128",
+        "Paneer Paratha",
+        100.0,
+        5.0
+      ],
+      [
+        "2029",
+        "KASHMIRI PANEER TIKKA",
+        220.0,
+        5.0
+      ],
+      [
+        "401",
+        "METHI ROTI",
+        50.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Raitha",
+    "sort_order": 14,
+    "items": [
+      [
+        "129",
+        "Mix Raita",
+        80.0,
+        5.0
+      ],
+      [
+        "130",
+        "Bhoondhi Raita",
+        80.0,
+        5.0
+      ],
+      [
+        "131",
+        "Pineapple Raita",
+        80.0,
+        5.0
+      ],
+      [
+        "132",
+        "Cucumber Raita",
+        80.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "North India Curry",
+    "sort_order": 15,
+    "items": [
+      [
+        "133",
+        "Kaju Masala",
+        240.0,
+        5.0
+      ],
+      [
+        "134",
+        "Paneer Butter Masala",
+        220.0,
+        5.0
+      ],
+      [
+        "135",
+        "Mushroom Masala",
+        220.0,
+        5.0
+      ],
+      [
+        "136",
+        "Veg Kollapori",
+        200.0,
+        5.0
+      ],
+      [
+        "137",
+        "Veg Hydrabadi",
+        220.0,
+        5.0
+      ],
+      [
+        "138",
+        "Malai Kofta",
+        220.0,
+        5.0
+      ],
+      [
+        "139",
+        "Kaju Paneer Masala",
+        250.0,
+        5.0
+      ],
+      [
+        "140",
+        "Paneer Burji",
+        220.0,
+        5.0
+      ],
+      [
+        "141",
+        "Mix Veg Curry",
+        180.0,
+        5.0
+      ],
+      [
+        "142",
+        "Veg Shahi Kurma",
+        190.0,
+        5.0
+      ],
+      [
+        "143",
+        "Dum Aloo Punjabi",
+        220.0,
+        5.0
+      ],
+      [
+        "144",
+        "Dum Aloo Kashmiri",
+        220.0,
+        5.0
+      ],
+      [
+        "145",
+        "Kadai Vegetable",
+        200.0,
+        5.0
+      ],
+      [
+        "146",
+        "Kadai Paneer",
+        220.0,
+        5.0
+      ],
+      [
+        "147",
+        "Kadai Mushroom",
+        220.0,
+        5.0
+      ],
+      [
+        "148",
+        "Kadai Baby corn",
+        200.0,
+        5.0
+      ],
+      [
+        "149",
+        "Dal Fry",
+        180.0,
+        5.0
+      ],
+      [
+        "150",
+        "Dal Tadka",
+        190.0,
+        5.0
+      ],
+      [
+        "151",
+        "Palak Paneer",
+        220.0,
+        5.0
+      ],
+      [
+        "152",
+        "Plain Palak",
+        180.0,
+        5.0
+      ],
+      [
+        "153",
+        "Shahi Paneer",
+        200.0,
+        5.0
+      ],
+      [
+        "154",
+        "Dal Palak",
+        190.0,
+        5.0
+      ],
+      [
+        "1019",
+        "PANEER LABABDAR",
+        250.0,
+        5.0
+      ],
+      [
+        "1029",
+        "Alu Palak Curry",
+        180.0,
+        5.0
+      ],
+      [
+        "3032",
+        "ALO GOBI MASALA",
+        180.0,
+        5.0
+      ],
+      [
+        "999",
+        "Mushroom tava masala",
+        240.0,
+        5.0
+      ],
+      [
+        "996",
+        "channa masala",
+        180.0,
+        5.0
+      ],
+      [
+        "955",
+        "GREE PEAS MASALA",
+        180.0,
+        5.0
+      ],
+      [
+        "0156",
+        "capsicum masala",
+        200.0,
+        5.0
+      ],
+      [
+        "1135",
+        "Paneer Kollapuri",
+        220.0,
+        5.0
+      ],
+      [
+        "0100",
+        "Gobi manchurian Semi",
+        180.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Chinese Rice Items",
+    "sort_order": 16,
+    "items": [
+      [
+        "155",
+        "Veg Fried Rice",
+        180.0,
+        5.0
+      ],
+      [
+        "156",
+        "Veg triple Fried Rice",
+        220.0,
+        5.0
+      ],
+      [
+        "157",
+        "Veg Schezwan Fried Rice",
+        200.0,
+        5.0
+      ],
+      [
+        "158",
+        "Veg Singapori Fried Rice",
+        200.0,
+        5.0
+      ],
+      [
+        "159",
+        "Veg Lemon Fried Rice",
+        180.0,
+        5.0
+      ],
+      [
+        "160",
+        "Paneer Fried Rice",
+        200.0,
+        5.0
+      ],
+      [
+        "161",
+        "Mushroom Fried Rice",
+        200.0,
+        5.0
+      ],
+      [
+        "162",
+        "Kaju Fried Rice",
+        220.0,
+        5.0
+      ],
+      [
+        "1007",
+        "Gobi Fried Rice",
+        180.0,
+        5.0
+      ],
+      [
+        "950",
+        "veg hakka noodles",
+        200.0,
+        5.0
+      ],
+      [
+        "1131",
+        "Mushroom Schezwan Fried Rice",
+        220.0,
+        5.0
+      ],
+      [
+        "1133",
+        "Paneer Schezwan Fried Rice",
+        220.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Noodles",
+    "sort_order": 17,
+    "items": [
+      [
+        "163",
+        "Kaju Noodles",
+        240.0,
+        5.0
+      ],
+      [
+        "164",
+        "Veg Noodles",
+        180.0,
+        5.0
+      ],
+      [
+        "165",
+        "Veg Schezwan Noodles",
+        180.0,
+        5.0
+      ],
+      [
+        "166",
+        "Veg singapori Noodles",
+        200.0,
+        5.0
+      ],
+      [
+        "167",
+        "Mushroom Noodles",
+        210.0,
+        5.0
+      ],
+      [
+        "168",
+        "Paneer Noodles",
+        210.0,
+        5.0
+      ],
+      [
+        "169",
+        "American Chaps",
+        240.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Biryani Rice",
+    "sort_order": 18,
+    "items": [
+      [
+        "171",
+        "Veg Biryani",
+        220.0,
+        5.0
+      ],
+      [
+        "172",
+        "Mushroom Biryani",
+        240.0,
+        5.0
+      ],
+      [
+        "173",
+        "Paneer Biryani",
+        240.0,
+        5.0
+      ],
+      [
+        "174",
+        "Handi Biryani",
+        240.0,
+        5.0
+      ],
+      [
+        "175",
+        "Kashmiri Biryani",
+        240.0,
+        5.0
+      ],
+      [
+        "176",
+        "Mughlai Biryani",
+        250.0,
+        5.0
+      ],
+      [
+        "177",
+        "Veg Hydrabadi Biryani",
+        250.0,
+        5.0
+      ],
+      [
+        "178",
+        "Kaju Biryani",
+        240.0,
+        5.0
+      ],
+      [
+        "179",
+        "Udupi Gardenia Special Biryani",
+        280.0,
+        5.0
+      ],
+      [
+        "900",
+        "PALAK KICHADI",
+        180.0,
+        5.0
+      ],
+      [
+        "0012",
+        "Steem Rice(North)",
+        80.0,
+        5.0
+      ],
+      [
+        "001",
+        "SOUTH GHEE RICE",
+        90.0,
+        5.0
+      ],
+      [
+        "024",
+        "Pineapple Icecream",
+        80.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Pulao Rice",
+    "sort_order": 19,
+    "items": [
+      [
+        "180",
+        "Veg Pulav",
+        200.0,
+        5.0
+      ],
+      [
+        "181",
+        "Mushroom Pulav",
+        220.0,
+        5.0
+      ],
+      [
+        "182",
+        "Paneer Pulav",
+        220.0,
+        5.0
+      ],
+      [
+        "183",
+        "BabyCorn PulaV",
+        210.0,
+        5.0
+      ],
+      [
+        "184",
+        "Peas Pulav",
+        200.0,
+        5.0
+      ],
+      [
+        "185",
+        "Kaju Pulav",
+        240.0,
+        5.0
+      ],
+      [
+        "186",
+        "Ghee Rice",
+        200.0,
+        5.0
+      ],
+      [
+        "187",
+        "Jeera Rice",
+        180.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Chats",
+    "sort_order": 20,
+    "items": [
+      [
+        "188",
+        "Pani Puri",
+        50.0,
+        5.0
+      ],
+      [
+        "189",
+        "Belpuri",
+        50.0,
+        5.0
+      ],
+      [
+        "190",
+        "Masala Puri",
+        50.0,
+        5.0
+      ],
+      [
+        "191",
+        "Alu Puri",
+        50.0,
+        5.0
+      ],
+      [
+        "192",
+        "Sev Puri",
+        60.0,
+        5.0
+      ],
+      [
+        "193",
+        "Pav Bhaji",
+        100.0,
+        5.0
+      ],
+      [
+        "194",
+        "Papdi Chats",
+        60.0,
+        5.0
+      ],
+      [
+        "195",
+        "Dahi Puri",
+        60.0,
+        5.0
+      ],
+      [
+        "196",
+        "Samosa",
+        25.0,
+        5.0
+      ],
+      [
+        "197",
+        "Samosa Masala",
+        60.0,
+        5.0
+      ],
+      [
+        "198",
+        "Raj Kachori",
+        90.0,
+        5.0
+      ],
+      [
+        "199",
+        "Kachori",
+        25.0,
+        5.0
+      ],
+      [
+        "1010",
+        "veg grilled sandwich",
+        90.0,
+        5.0
+      ],
+      [
+        "1021",
+        "PANEER GRILLED SANDWICH",
+        120.0,
+        5.0
+      ],
+      [
+        "1022",
+        "MUSHROOM GRILLED SANDWICH",
+        120.0,
+        5.0
+      ],
+      [
+        "1023",
+        "Bread Jam",
+        40.0,
+        5.0
+      ],
+      [
+        "12123",
+        "corn grilled sandwich",
+        120.0,
+        5.0
+      ],
+      [
+        "10",
+        "Bread Buteer Jaam",
+        70.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Lassi",
+    "sort_order": 21,
+    "items": [
+      [
+        "200",
+        "Lassi Sweet/Salt",
+        80.0,
+        5.0
+      ],
+      [
+        "201",
+        "Rose Lassi",
+        100.0,
+        5.0
+      ],
+      [
+        "202",
+        "Kesar Lassi",
+        100.0,
+        5.0
+      ],
+      [
+        "203",
+        "Mango Lassi",
+        100.0,
+        5.0
+      ],
+      [
+        "204",
+        "Butter Milk",
+        60.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Chill Shakes",
+    "sort_order": 22,
+    "items": [
+      [
+        "205",
+        "Pomogranate Milk Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "206",
+        "Butter Fruit Milk Shake",
+        140.0,
+        5.0
+      ],
+      [
+        "207",
+        "Banana Milk shake",
+        120.0,
+        5.0
+      ],
+      [
+        "208",
+        "Black Current Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "209",
+        "Cold Coffee",
+        100.0,
+        5.0
+      ],
+      [
+        "210",
+        "Cold Badam Milk",
+        100.0,
+        5.0
+      ],
+      [
+        "211",
+        "Chikoo Milk Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "212",
+        "Apple Milk shake",
+        120.0,
+        5.0
+      ],
+      [
+        "213",
+        "Chocolate Milk Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "214",
+        "Vanilla Milk Shake",
+        110.0,
+        5.0
+      ],
+      [
+        "215",
+        "Pista Milk Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "216",
+        "Strawberry Milk shake",
+        120.0,
+        5.0
+      ],
+      [
+        "217",
+        "Rose Milk Shake",
+        120.0,
+        5.0
+      ],
+      [
+        "218",
+        "Mango Milk Shake (Seasonal)",
+        130.0,
+        5.0
+      ],
+      [
+        "219",
+        "Udupi Gardenia Special Milk sh",
+        140.0,
+        5.0
+      ],
+      [
+        "99",
+        "VENILLA MILK SHAKE",
+        110.0,
+        5.0
+      ],
+      [
+        "0017",
+        "BUTTERSCOTCH SHAKE",
+        120.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Ice Cream Scoop",
+    "sort_order": 23,
+    "items": [
+      [
+        "220",
+        "Vanilla",
+        70.0,
+        5.0
+      ],
+      [
+        "221",
+        "Strawberry ICS",
+        70.0,
+        5.0
+      ],
+      [
+        "222",
+        "Black Current",
+        80.0,
+        5.0
+      ],
+      [
+        "224",
+        "Butter Scotch",
+        80.0,
+        5.0
+      ],
+      [
+        "225",
+        "Green Pista",
+        80.0,
+        5.0
+      ],
+      [
+        "226",
+        "Chocolate",
+        80.0,
+        5.0
+      ],
+      [
+        "228",
+        "Dry Fruits",
+        80.0,
+        5.0
+      ],
+      [
+        "1003",
+        "VENILLA ICE CREAM",
+        70.0,
+        5.0
+      ],
+      [
+        "2034",
+        "ice cream single",
+        40.0,
+        5.0
+      ],
+      [
+        "4030",
+        "sizzling brownie",
+        250.0,
+        5.0
+      ],
+      [
+        "936",
+        "UG SPL ICE CREAM",
+        220.0,
+        5.0
+      ],
+      [
+        "0123",
+        "Pista Icecream",
+        80.0,
+        5.0
+      ],
+      [
+        "0124",
+        "Mango Icecream",
+        80.0,
+        5.0
+      ],
+      [
+        "023",
+        "Tutti Frutti Icecream",
+        80.0,
+        5.0
+      ],
+      [
+        "025",
+        "Fig N Honey Icecream",
+        80.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Special Ice Cream",
+    "sort_order": 24,
+    "items": [
+      [
+        "230",
+        "Gud Bud",
+        170.0,
+        5.0
+      ],
+      [
+        "231",
+        "Fruits Salad",
+        120.0,
+        5.0
+      ],
+      [
+        "232",
+        "Fruits Salad With Ice",
+        160.0,
+        5.0
+      ],
+      [
+        "233",
+        "Chocolate Fudg",
+        150.0,
+        5.0
+      ],
+      [
+        "234",
+        "Raja Rani Special",
+        180.0,
+        5.0
+      ],
+      [
+        "235",
+        "Honey Moon Special",
+        200.0,
+        5.0
+      ],
+      [
+        "236",
+        "Udipi Gardenia Special",
+        220.0,
+        5.0
+      ],
+      [
+        "237",
+        "Chocolate Almond Fudge",
+        180.0,
+        5.0
+      ],
+      [
+        "238",
+        "Titanic Special",
+        200.0,
+        5.0
+      ],
+      [
+        "22",
+        "JAMOON WITH ICE CREEM",
+        90.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "Fresh Fruit Juice",
+    "sort_order": 25,
+    "items": [
+      [
+        "223",
+        "Mango juice",
+        100.0,
+        5.0
+      ],
+      [
+        "239",
+        "Moosambi",
+        90.0,
+        5.0
+      ],
+      [
+        "241",
+        "Grapes",
+        100.0,
+        5.0
+      ],
+      [
+        "242",
+        "Water Melon",
+        80.0,
+        5.0
+      ],
+      [
+        "243",
+        "Chikku",
+        100.0,
+        5.0
+      ],
+      [
+        "244",
+        "Fresh Lime",
+        60.0,
+        5.0
+      ],
+      [
+        "245",
+        "Mixed Fruit",
+        120.0,
+        5.0
+      ],
+      [
+        "246",
+        "Pappaya",
+        90.0,
+        5.0
+      ],
+      [
+        "247",
+        "Apple JUICE",
+        100.0,
+        5.0
+      ],
+      [
+        "248",
+        "Orange",
+        100.0,
+        5.0
+      ],
+      [
+        "249",
+        "Mint Lemon Juice",
+        80.0,
+        5.0
+      ],
+      [
+        "250",
+        "Lime Soda",
+        100.0,
+        5.0
+      ],
+      [
+        "251",
+        "Falooda",
+        120.0,
+        5.0
+      ],
+      [
+        "1008",
+        "Muskmelon juice",
+        80.0,
+        5.0
+      ],
+      [
+        "1027",
+        "pomogranut juice",
+        100.0,
+        5.0
+      ],
+      [
+        "3035",
+        "kivi juice",
+        120.0,
+        5.0
+      ],
+      [
+        "1129",
+        "Dragon juice",
+        120.0,
+        5.0
+      ],
+      [
+        "1880",
+        "Lime Juice",
+        70.0,
+        5.0
+      ],
+      [
+        "1100",
+        "DRY fruit milk shake",
+        150.0,
+        5.0
+      ],
+      [
+        "1212",
+        "Mosambi Solid",
+        120.0,
+        5.0
+      ],
+      [
+        "960",
+        "muskmelon milk shake",
+        100.0,
+        5.0
+      ],
+      [
+        "55",
+        "ORANGE soda",
+        120.0,
+        5.0
+      ],
+      [
+        "26",
+        "OREO MILK SHAKE",
+        120.0,
+        5.0
+      ],
+      [
+        "27",
+        "PULPY GRAPE",
+        120.0,
+        5.0
+      ],
+      [
+        "002",
+        "pomogranate solid",
+        200.0,
+        5.0
+      ],
+      [
+        "012",
+        "PINEAPPLE JUICE",
+        100.0,
+        5.0
+      ],
+      [
+        "0122",
+        "ORANGE SOLID",
+        120.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "MISC",
+    "sort_order": 26,
+    "items": [
+      [
+        "1002",
+        "DAL KICHADI",
+        180.0,
+        5.0
+      ],
+      [
+        "1028",
+        "chapathi",
+        60.0,
+        5.0
+      ],
+      [
+        "1030",
+        "curd",
+        20.0,
+        5.0
+      ],
+      [
+        "3040",
+        "coconut hilige",
+        30.0,
+        5.0
+      ],
+      [
+        "1031",
+        "American Sandwich",
+        120.0,
+        5.0
+      ],
+      [
+        "1232",
+        "extra pav",
+        40.0,
+        5.0
+      ],
+      [
+        "1233",
+        "cut fruits",
+        60.0,
+        5.0
+      ],
+      [
+        "1127",
+        "Jamoon",
+        30.0,
+        5.0
+      ],
+      [
+        "1111",
+        "VEG CHEESE GRILLED SANDWICH",
+        120.0,
+        5.0
+      ],
+      [
+        "2221",
+        "south meals mini",
+        130.0,
+        5.0
+      ],
+      [
+        "914",
+        "paneer pokoda",
+        125.0,
+        5.0
+      ],
+      [
+        "915",
+        "capsicum pacoda",
+        135.0,
+        5.0
+      ],
+      [
+        "916",
+        "Babycorn pakoda",
+        95.0,
+        5.0
+      ],
+      [
+        "917",
+        "Alo Pakoda",
+        95.0,
+        5.0
+      ],
+      [
+        "918",
+        "Mushroom pakoda",
+        135.0,
+        5.0
+      ],
+      [
+        "935",
+        "BONDA SOUP",
+        80.0,
+        5.0
+      ],
+      [
+        "013",
+        "PARCEL CHARGES",
+        10.0,
+        5.0
+      ],
+      [
+        "014",
+        "PARCEL CHARGES 2",
+        20.0,
+        5.0
+      ]
+    ]
+  },
+  {
+    "group": "WATER",
+    "sort_order": 27,
+    "items": [
+      [
+        "01",
+        "BAILLEY ONE 1LTR",
+        30.0,
+        5.0
+      ],
+      [
+        "16",
+        "WATER UG 1LTS",
+        30.0,
+        5.0
+      ],
+      [
+        "02",
+        "BAILLEY PURPLE 1LTR",
+        20.0,
+        5.0
+      ]
+    ]
+  }
+]

@@ -549,48 +549,69 @@ def init_db() -> None:
                     "INSERT INTO company_profile (id, name, tagline) VALUES (1, 'Udupi Gardenia', 'Pure Veg Restaurant & Tiffin Centre')"
                 )
 
-            if conn.execute("SELECT COUNT(*) FROM item_groups").fetchone()[0] == 0:
-                groups = [
-                    ("Tiffin & Dosa", 1),
-                    ("Idli & Vada", 2),
-                    ("Meals & Rice", 3),
-                    ("Beverages", 4),
-                    ("Sweets & Desserts", 5),
-                    ("Chats & Snacks", 6),
-                ]
-                conn.executemany("INSERT INTO item_groups (name, sort_order) VALUES (?, ?)", groups)
+            default_menu_file = APP_DIR / "default_menu.json"
+            if (
+                conn.execute("SELECT COUNT(*) FROM item_groups").fetchone()[0] == 0
+                and conn.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 0
+                and default_menu_file.exists()
+            ):
+                menu_data = json.loads(default_menu_file.read_text(encoding="utf-8"))
+                for g_entry in menu_data:
+                    g_cur = conn.execute(
+                        "INSERT INTO item_groups (name, sort_order) VALUES (?, ?)",
+                        (g_entry["group"], int(g_entry.get("sort_order", 0))),
+                    )
+                    gid = g_cur.lastrowid
+                    conn.executemany(
+                        "INSERT INTO items (code, name, group_id, price, tax_rate) VALUES (?, ?, ?, ?, ?)",
+                        [
+                            (str(code), str(name), gid, float(price), float(tax_rate))
+                            for code, name, price, tax_rate in g_entry.get("items", [])
+                        ],
+                    )
+            else:
+                if conn.execute("SELECT COUNT(*) FROM item_groups").fetchone()[0] == 0:
+                    groups = [
+                        ("Tiffin & Dosa", 1),
+                        ("Idli & Vada", 2),
+                        ("Meals & Rice", 3),
+                        ("Beverages", 4),
+                        ("Sweets & Desserts", 5),
+                        ("Chats & Snacks", 6),
+                    ]
+                    conn.executemany("INSERT INTO item_groups (name, sort_order) VALUES (?, ?)", groups)
 
-            if conn.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 0:
-                grp_map = {
-                    row["name"]: row["id"]
-                    for row in conn.execute("SELECT id, name FROM item_groups").fetchall()
-                }
-                seed_items = [
-                    ("101", "Masala Dosa", grp_map["Tiffin & Dosa"], 85.0, 5.0),
-                    ("102", "Plain Dosa", grp_map["Tiffin & Dosa"], 65.0, 5.0),
-                    ("103", "Ghee Roast Dosa", grp_map["Tiffin & Dosa"], 110.0, 5.0),
-                    ("104", "Set Dosa (3 Pcs)", grp_map["Tiffin & Dosa"], 80.0, 5.0),
-                    ("105", "Rava Dosa", grp_map["Tiffin & Dosa"], 95.0, 5.0),
-                    ("201", "Idli (2 Pcs)", grp_map["Idli & Vada"], 45.0, 5.0),
-                    ("202", "Medu Vada (2 Pcs)", grp_map["Idli & Vada"], 55.0, 5.0),
-                    ("203", "Idli Vada Combo", grp_map["Idli & Vada"], 70.0, 5.0),
-                    ("204", "Khara Bath", grp_map["Idli & Vada"], 55.0, 5.0),
-                    ("301", "South Indian Meals", grp_map["Meals & Rice"], 140.0, 5.0),
-                    ("302", "Bisibele Bath", grp_map["Meals & Rice"], 80.0, 5.0),
-                    ("303", "Curd Rice", grp_map["Meals & Rice"], 65.0, 5.0),
-                    ("304", "Veg Pulao", grp_map["Meals & Rice"], 100.0, 5.0),
-                    ("401", "Filter Coffee", grp_map["Beverages"], 30.0, 5.0),
-                    ("402", "Masala Tea", grp_map["Beverages"], 25.0, 5.0),
-                    ("403", "Badam Milk", grp_map["Beverages"], 45.0, 5.0),
-                    ("404", "Fresh Lime Soda", grp_map["Beverages"], 45.0, 5.0),
-                    ("501", "Kesari Bath", grp_map["Sweets & Desserts"], 50.0, 5.0),
-                    ("502", "Gulab Jamun (2 Pcs)", grp_map["Sweets & Desserts"], 55.0, 5.0),
-                    ("601", "Mangalore Buns (2 Pcs)", grp_map["Chats & Snacks"], 60.0, 5.0),
-                ]
-                conn.executemany(
-                    "INSERT INTO items (code, name, group_id, price, tax_rate) VALUES (?, ?, ?, ?, ?)",
-                    seed_items,
-                )
+                if conn.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 0:
+                    grp_map = {
+                        row["name"]: row["id"]
+                        for row in conn.execute("SELECT id, name FROM item_groups").fetchall()
+                    }
+                    seed_items = [
+                        ("101", "Masala Dosa", grp_map["Tiffin & Dosa"], 85.0, 5.0),
+                        ("102", "Plain Dosa", grp_map["Tiffin & Dosa"], 65.0, 5.0),
+                        ("103", "Ghee Roast Dosa", grp_map["Tiffin & Dosa"], 110.0, 5.0),
+                        ("104", "Set Dosa (3 Pcs)", grp_map["Tiffin & Dosa"], 80.0, 5.0),
+                        ("105", "Rava Dosa", grp_map["Tiffin & Dosa"], 95.0, 5.0),
+                        ("201", "Idli (2 Pcs)", grp_map["Idli & Vada"], 45.0, 5.0),
+                        ("202", "Medu Vada (2 Pcs)", grp_map["Idli & Vada"], 55.0, 5.0),
+                        ("203", "Idli Vada Combo", grp_map["Idli & Vada"], 70.0, 5.0),
+                        ("204", "Khara Bath", grp_map["Idli & Vada"], 55.0, 5.0),
+                        ("301", "South Indian Meals", grp_map["Meals & Rice"], 140.0, 5.0),
+                        ("302", "Bisibele Bath", grp_map["Meals & Rice"], 80.0, 5.0),
+                        ("303", "Curd Rice", grp_map["Meals & Rice"], 65.0, 5.0),
+                        ("304", "Veg Pulao", grp_map["Meals & Rice"], 100.0, 5.0),
+                        ("401", "Filter Coffee", grp_map["Beverages"], 30.0, 5.0),
+                        ("402", "Masala Tea", grp_map["Beverages"], 25.0, 5.0),
+                        ("403", "Badam Milk", grp_map["Beverages"], 45.0, 5.0),
+                        ("404", "Fresh Lime Soda", grp_map["Beverages"], 45.0, 5.0),
+                        ("501", "Kesari Bath", grp_map["Sweets & Desserts"], 50.0, 5.0),
+                        ("502", "Gulab Jamun (2 Pcs)", grp_map["Sweets & Desserts"], 55.0, 5.0),
+                        ("601", "Mangalore Buns (2 Pcs)", grp_map["Chats & Snacks"], 60.0, 5.0),
+                    ]
+                    conn.executemany(
+                        "INSERT INTO items (code, name, group_id, price, tax_rate) VALUES (?, ?, ?, ?, ?)",
+                        seed_items,
+                    )
 
             if conn.execute("SELECT COUNT(*) FROM waiters").fetchone()[0] == 0:
                 conn.executemany(
@@ -670,6 +691,74 @@ def list_windows_printers() -> list[str]:
         return []
     arr = ctypes.cast(buf, ctypes.POINTER(PRINTER_INFO_4))
     return [arr[i].pPrinterName for i in range(returned.value) if arr[i].pPrinterName]
+
+
+_VIRTUAL_PRINTER_PREFIXES = (
+    "microsoft print to pdf",
+    "microsoft xps",
+    "onenote",
+    "send to onenote",
+    "fax",
+    "adobe pdf",
+    "foxit",
+    "cutepdf",
+)
+_THERMAL_KEYWORDS = (
+    "thermal",
+    "receipt",
+    "pos",
+    "80mm",
+    "58mm",
+    "epson",
+    "tm-",
+    "xp-",
+    "xprinter",
+    "tvs",
+    "bixolon",
+    "star",
+    "rongta",
+    "everycom",
+    "rugtek",
+    "retsol",
+)
+
+
+def _is_virtual_printer(name: str) -> bool:
+    low = (name or "").strip().lower()
+    return not low or any(low.startswith(p) or p in low for p in _VIRTUAL_PRINTER_PREFIXES)
+
+
+def get_default_windows_printer() -> str:
+    """Return the Windows default printer name, or '' if unavailable."""
+    if os.name != "nt":
+        return ""
+    import ctypes
+    from ctypes import wintypes
+
+    winspool = ctypes.WinDLL("winspool.drv")
+    size = wintypes.DWORD(0)
+    winspool.GetDefaultPrinterW(None, ctypes.byref(size))
+    if size.value <= 0:
+        return ""
+    buf = ctypes.create_unicode_buffer(size.value)
+    if winspool.GetDefaultPrinterW(buf, ctypes.byref(size)):
+        return buf.value
+    return ""
+
+
+def auto_select_thermal_printer() -> str:
+    """Auto-detect the connected physical/thermal printer on Windows, ignoring virtual PDF/OneNote printers."""
+    default_p = get_default_windows_printer()
+    if default_p and not _is_virtual_printer(default_p):
+        return default_p
+    physical = [p for p in list_windows_printers() if not _is_virtual_printer(p)]
+    if not physical:
+        return ""
+    for p in physical:
+        low = p.lower()
+        if any(k in low for k in _THERMAL_KEYWORDS):
+            return p
+    return physical[0]
 
 
 def raw_print_thermal(
@@ -1078,7 +1167,13 @@ class POSHandler(SimpleHTTPRequestHandler):
             with open_conn() as conn:
                 if not self._require_auth(conn, roles=VALID_ROLES):
                     return
-            return self._send_json({"printers": list_windows_printers()})
+            return self._send_json(
+                {
+                    "printers": list_windows_printers(),
+                    "default_printer": get_default_windows_printer(),
+                    "auto_printer": auto_select_thermal_printer(),
+                }
+            )
 
         if path == "/api/bootstrap":
             with open_conn() as conn:
@@ -1086,6 +1181,7 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if not session:
                     return
                 company = dict(conn.execute("SELECT * FROM company_profile WHERE id = 1").fetchone())
+                company["auto_thermal_printer"] = auto_select_thermal_printer()
                 groups = rows_to_dicts(conn.execute("SELECT * FROM item_groups ORDER BY sort_order, name").fetchall())
                 items = rows_to_dicts(
                     conn.execute(
@@ -1718,12 +1814,15 @@ class POSHandler(SimpleHTTPRequestHandler):
                 row = conn.execute(
                     "SELECT thermal_printer, print_font_size, print_feed_lines, print_bold FROM company_profile WHERE id = 1"
                 ).fetchone()
-                printer_name = override_printer or (row["thermal_printer"] if row else "")
+                configured = override_printer or (row["thermal_printer"] if row else "")
+                if configured == "__BROWSER__":
+                    return self._send_json({"error": "Browser print mode is selected"}, 400)
+                printer_name = configured or auto_select_thermal_printer()
                 font_size = int(row["print_font_size"]) if row and row["print_font_size"] is not None else 11
                 feed_lines = int(row["print_feed_lines"]) if row and row["print_feed_lines"] is not None else 3
                 bold = bool(row["print_bold"]) if row else False
             if not printer_name:
-                return self._send_json({"error": "No thermal printer configured in F5 SETUP"}, 400)
+                return self._send_json({"error": "No physical thermal printer detected"}, 404)
             try:
                 raw_print_thermal(
                     printer_name,
@@ -2214,7 +2313,16 @@ def main():
     if os.environ.get("UDUPI_NO_BROWSER") != "1":
         browser = find_app_browser()
         if browser:
-            subprocess.Popen([browser, f"--app={url}", "--start-maximized"])
+            profile_dir = APP_DIR / ".app_profile"
+            subprocess.Popen(
+                [
+                    browser,
+                    f"--app={url}",
+                    "--start-maximized",
+                    "--kiosk-printing",
+                    f"--user-data-dir={profile_dir}",
+                ]
+            )
         else:
             webbrowser.open(url)
 
