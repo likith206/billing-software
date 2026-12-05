@@ -427,6 +427,66 @@ class POSRegressionTests(unittest.TestCase):
             cnt = bconn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
             self.assertGreater(cnt, 0)
 
+    def test_daily_close_resets_bill_numbers_and_sales_without_locking(self):
+        admin = self.login("admin", "StrongPass!2026")
+        _, boot = self.request("GET", "/api/bootstrap", token=admin["token"])
+        item_id = boot["items"][0]["id"]
+
+        # Create 2 bills in current shift/day
+        for expected_no in (1, 2):
+            st, b = self.request(
+                "POST",
+                "/api/bills",
+                {"order_type": "Dine-In", "payment_mode": "Cash", "items": [{"item_id": item_id, "qty": 1}]},
+                token=admin["token"],
+                csrf_token=admin["csrf_token"],
+            )
+            self.assertEqual(st, 201, b)
+            self.assertEqual(b["bill"]["bill_no"], expected_no)
+
+        # Close day -> generates Z-report and resets shift immediately with NO lock
+        st, close_resp = self.request(
+            "POST",
+            "/api/daily-close",
+            {"notes": "Shift 1 close"},
+            token=admin["token"],
+            csrf_token=admin["csrf_token"],
+        )
+        self.assertEqual(st, 201, close_resp)
+        self.assertEqual(close_resp["closure"]["paid_bills"], 2)
+
+        _, boot2 = self.request("GET", "/api/bootstrap", token=admin["token"])
+        self.assertFalse(boot2["is_day_closed"])
+        self.assertEqual(boot2["next_bill_no"], 1)
+        self.assertEqual(boot2["today"]["paid_bills"], 0)
+        self.assertEqual(boot2["today"]["gross_sales"], 0.0)
+
+        # Billing continues immediately at #1 and another Z-report close works anytime
+        st3, b3 = self.request(
+            "POST",
+            "/api/bills",
+            {"order_type": "Dine-In", "payment_mode": "Cash", "items": [{"item_id": item_id, "qty": 1}]},
+            token=admin["token"],
+            csrf_token=admin["csrf_token"],
+        )
+        self.assertEqual(st3, 201, b3)
+        self.assertEqual(b3["bill"]["bill_no"], 1)
+
+        st4, close2 = self.request(
+            "POST",
+            "/api/daily-close",
+            {"notes": "Shift 2 close"},
+            token=admin["token"],
+            csrf_token=admin["csrf_token"],
+        )
+        self.assertEqual(st4, 201, close2)
+        self.assertEqual(close2["closure"]["paid_bills"], 1)
+
+        # Full-day report includes all bills across shifts on that date anytime
+        st5, dc = self.request("GET", "/api/daily-close", token=admin["token"])
+        self.assertEqual(st5, 200, dc)
+        self.assertEqual(dc["full_day"]["summary"]["paid_bills"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

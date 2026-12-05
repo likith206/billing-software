@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TARGET RBS — Udupi Gardenia POS</title>
-  <link rel="stylesheet" href="/styles.css?v=bw20" />
+  <link rel="stylesheet" href="/styles.css?v=rbgy2" />
 </head>
 
 <body>
@@ -26,7 +26,7 @@
     <!-- VIEW 1: CLASSIC CODE-ENTRY POS BILLING -->
     <main id="view-pos" class="dos-view active">
       <div id="dayClosedBanner" class="hidden"
-        style="background:#b91c1c;border:2px solid #ef4444;color:#ffffff;padding:8px 12px;font-weight:700;text-align:center;">
+        style="background:rgba(239,68,68,0.16);border:2px solid #ef4444;color:#facc15;padding:8px 12px;font-weight:700;text-align:center;">
         DAILY SALES CLOSED FOR TODAY — BILLING IS LOCKED UNTIL TOMORROW
       </div>
       <div class="dos-header-strip">
@@ -115,6 +115,8 @@
           </div>
         </section>
 
+        <div class="split-resizer" id="posResizer" data-var="--pos-right-width" data-default="340px" title="Drag to resize (double-click to reset)"></div>
+
         <!-- RIGHT: COMPACT CODE LIST REFERENCE -->
         <aside class="code-ref-pane">
           <div class="ref-header" style="flex-wrap:wrap;gap:6px;">
@@ -191,6 +193,8 @@
           </table>
         </div>
 
+        <div class="split-resizer" id="itemsResizer" data-var="--items-right-width" data-default="330px" title="Drag to resize (double-click to reset)"></div>
+
         <div class="dos-form-box" id="itemFormBox">
           <div class="ref-header" id="itemFormTitle">ADD / EDIT ITEM</div>
           <form id="itemForm">
@@ -208,7 +212,7 @@
               <button type="button" class="dos-btn" id="resetItemFormBtn">CLEAR</button>
             </div>
           </form>
-          <div style="margin-top:14px;padding-top:10px;border-top:1px solid #ffffff;">
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
             <div class="ref-header">IMPORT ITEMS (.TXT)</div>
             <label>TEXT / CSV FILE</label>
             <input type="file" id="importItemsFile" accept=".txt,.csv,text/plain" class="dos-input" />
@@ -228,7 +232,9 @@
       <div class="view-bar">
         <span>SALES REPORT (DAILY / WEEKLY / MONTHLY &amp; CATEGORY)</span>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <button class="dos-btn sm" id="repDailyBtn">DAILY</button>
+          <button class="dos-btn sm" id="repDailyBtn">TODAY</button>
+          <button class="dos-btn sm" id="repYesterdayBtn">YESTERDAY</button>
+          <button class="dos-btn sm" id="repDayBeforeBtn">DAY BEFORE</button>
           <button class="dos-btn sm" id="repWeeklyBtn">WEEKLY</button>
           <button class="dos-btn sm" id="repMonthlyBtn">MONTHLY</button>
           FROM: <input type="date" id="repFrom" class="dos-input inline" />
@@ -236,6 +242,7 @@
           CAT: <select id="repCategory" class="dos-select"></select>
           <button class="dos-btn primary" id="loadReportBtn">RUN</button>
           <button class="dos-btn" id="printReportBtn">PRINT</button>
+          <button class="dos-btn" id="printZReportFromSalesBtn">Z-REPORT</button>
         </div>
       </div>
       <div class="report-split">
@@ -267,6 +274,7 @@
             <tbody id="reportCategoryBody"></tbody>
           </table>
         </div>
+        <div class="split-resizer" id="reportsResizer" data-var="--report-right-width" data-default="45%" title="Drag to resize (double-click to reset)"></div>
         <div class="table-scroll">
           <div class="ref-header">PAYMENT MODE SUMMARY</div>
           <table class="dos-table">
@@ -315,6 +323,8 @@
             <input type="text" id="compGstin" class="dos-input" />
             <label>RECEIPT FOOTER</label>
             <input type="text" id="compFooter" class="dos-input" />
+            <label>BILL TITLE (OPTIONAL, e.g. CASH BILL / TAX INVOICE)</label>
+            <input type="text" id="compBillTitle" class="dos-input" placeholder="Leave blank or enter title..." />
             <label>THERMAL PRINTER (SILENT DIRECT PRINT + AUTO-CUT)</label>
             <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
               <select id="compPrinter" class="dos-select full">
@@ -326,19 +336,23 @@
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:6px;">
               <div>
-                <label style="margin-top:2px;">PAPER WIDTH</label>
-                <select id="compPaperWidth" class="dos-select full">
-                  <option value="80mm">80mm</option>
-                  <option value="58mm">58mm</option>
+                <label style="margin-top:2px;">FONT FAMILY</label>
+                <select id="compFontFamily" class="dos-select full">
+                  <option value="Consolas">Consolas</option>
+                  <option value="Courier New">Courier New</option>
+                  <option value="Lucida Console">Lucida Console</option>
+                  <option value="monospace">Monospace</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Segoe UI">Segoe UI</option>
                 </select>
               </div>
               <div>
-                <label style="margin-top:2px;">FONT SIZE</label>
-                <input type="number" id="compFontSize" class="dos-input" min="8" max="16" value="11" />
+                <label style="margin-top:2px;">FONT SIZE (PX)</label>
+                <input type="number" id="compFontSize" class="dos-input" min="8" max="18" value="11" />
               </div>
               <div>
-                <label style="margin-top:2px;">FEED LINES</label>
-                <input type="number" id="compFeedLines" class="dos-input" min="0" max="10" value="3" />
+                <label style="margin-top:2px;">LINE HEIGHT</label>
+                <input type="number" id="compLineHeight" class="dos-input" min="1.0" max="2.0" step="0.1" value="1.2" />
               </div>
               <div>
                 <label style="margin-top:2px;">BOLD TEXT</label>
@@ -347,6 +361,53 @@
                   <option value="1">Bold</option>
                 </select>
               </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:6px;">
+              <div>
+                <label style="margin-top:2px;">PAPER WIDTH</label>
+                <select id="compPaperWidth" class="dos-select full">
+                  <option value="80mm">80mm</option>
+                  <option value="58mm">58mm</option>
+                </select>
+              </div>
+              <div>
+                <label style="margin-top:2px;">CHARS / LINE</label>
+                <input type="number" id="compBillCols" class="dos-input" min="30" max="50" value="40" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">DIVIDER LINE</label>
+                <select id="compDividerChar" class="dos-select full">
+                  <option value="-">Dashed (---)</option>
+                  <option value="=">Double (===)</option>
+                  <option value="*">Stars (***)</option>
+                  <option value=".">Dotted (...)</option>
+                </select>
+              </div>
+              <div>
+                <label style="margin-top:2px;">FEED LINES</label>
+                <input type="number" id="compFeedLines" class="dos-input" min="0" max="10" value="3" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+              <div>
+                <label style="margin-top:2px;">SIDE MARGIN (MM)</label>
+                <input type="number" id="compMarginX" class="dos-input" min="0" max="10" value="2" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">TOP MARGIN (MM)</label>
+                <input type="number" id="compMarginTop" class="dos-input" min="0" max="15" value="1" />
+              </div>
+            </div>
+            <label style="margin-top:10px;">BILL FIELDS TO SHOW</label>
+            <div class="bill-checks-grid">
+              <label class="bill-check-item"><input type="checkbox" id="compShowTagline" checked /> Show Tagline</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowAddress" checked /> Show Address</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowPhone" checked /> Show Phone</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowGstin" checked /> Show GSTIN</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowTableWaiter" checked /> Show Table/Waiter</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowRoundOff" checked /> Show Round Off</label>
+              <label class="bill-check-item"><input type="checkbox" id="compShowQrOnBill" checked /> Show UPI QR on Bill</label>
+              <label class="bill-check-item"><input type="checkbox" id="compHighlightTotal" checked /> Highlight Total (Larger)</label>
             </div>
             <label>PAYMENT SCANNER / UPI QR IMAGE</label>
             <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
@@ -358,9 +419,13 @@
               <img id="compQrPreview" alt="Payment Scanner"
                 style="max-width:160px;max-height:160px;display:block;margin:0 auto;" />
             </div>
-            <button type="submit" class="dos-btn primary" style="margin-top:10px;">SAVE PROFILE</button>
+            <div class="form-btns">
+              <button type="submit" class="dos-btn primary">SAVE PROFILE &amp; BILL STYLE</button>
+              <button type="button" id="resetBillCustomBtn" class="dos-btn">RESET DEFAULTS</button>
+            </div>
           </form>
         </div>
+        <div class="split-resizer" id="setupResizer" data-var="--setup-right-width" data-default="48%" title="Drag to resize (double-click to reset)"></div>
         <div class="dos-form-box">
           <div class="ref-header">WAITERS &amp; TABLES</div>
           <form id="waiterForm" class="inline-row">
@@ -394,6 +459,11 @@
             <button type="button" id="createBackupBtn" class="dos-btn primary sm">BACKUP NOW</button>
           </div>
           <div id="backupsList" class="tag-strip"></div>
+
+          <div class="ref-header" style="margin-top:16px;">LIVE SAMPLE BILL PREVIEW</div>
+          <div class="live-bill-wrap">
+            <pre id="liveBillPreview"></pre>
+          </div>
         </div>
       </div>
     </main>
@@ -402,7 +472,10 @@
     <main id="view-close" class="dos-view">
       <div class="view-bar">
         <span>CLOSE DAILY SALES (Z-REPORT)</span>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="dos-btn sm" id="closeTodayBtn">TODAY</button>
+          <button type="button" class="dos-btn sm" id="closeYesterdayBtn">YESTERDAY</button>
+          <button type="button" class="dos-btn sm" id="closeDayBeforeBtn">DAY BEFORE</button>
           DATE: <input type="date" id="closeDateInput" class="dos-input inline" />
           <button class="dos-btn" id="refreshCloseBtn">LOAD</button>
         </div>
@@ -411,7 +484,7 @@
         <div class="dos-form-box" style="display:flex;flex-direction:column;gap:10px;">
           <div class="ref-header">DAY SUMMARY</div>
           <div id="closeStatusBanner"
-            style="padding:6px 8px;border:1px solid var(--border);background:var(--panel-dark);"></div>
+            style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--panel-dark);"></div>
           <table class="dos-table">
             <tbody id="closeSummaryBody"></tbody>
           </table>
@@ -428,8 +501,13 @@
           </table>
           <label>CLOSING REMARKS / NOTES</label>
           <input type="text" id="closeNotesInput" class="dos-input" placeholder="e.g. Cash tallied & handed over" />
-          <button class="dos-btn primary" id="confirmCloseDayBtn">CLOSE DAILY SALES &amp; PRINT Z-REPORT</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="dos-btn" id="printZReportOnlyBtn" style="flex:1;">PRINT Z-REPORT</button>
+            <button type="button" class="dos-btn primary" id="confirmCloseDayBtn" style="flex:1;">CLOSE DAILY SALES</button>
+          </div>
         </div>
+
+        <div class="split-resizer" id="closeResizer" data-var="--report-right-width" data-default="45%" title="Drag to resize (double-click to reset)"></div>
 
         <div class="table-scroll">
           <div class="ref-header">CLOSED DAYS HISTORY</div>

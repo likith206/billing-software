@@ -13,12 +13,30 @@ const state = {
   session: null,
   users: [],
   backups: [],
-  lastSavedBill: null,
+  pendingPrintBill: null,
+  isSavingBill: false,
+  businessDate: "",
   token: (localStorage.removeItem("udupi_token"), sessionStorage.getItem("udupi_token") || ""),
   csrfToken: sessionStorage.getItem("udupi_csrf_token") || "",
 };
 
 const fmt = (n) => Number(n || 0).toFixed(2);
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function localDateStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 function isAdmin() {
   return !!(state.session && state.session.role === "admin");
@@ -74,6 +92,14 @@ async function bootstrap() {
   state.nextBillNo = data.next_bill_no;
   state.isDayClosed = !!data.is_day_closed;
   state.closedInfo = data.closed_info || null;
+  const newBizDate = data.business_date || localDateStr();
+  if (state.businessDate && state.businessDate !== newBizDate) {
+    ["billsFilterDate", "repFrom", "repTo", "closeDateInput"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.value === state.businessDate) el.value = newBizDate;
+    });
+  }
+  state.businessDate = newBizDate;
   state.session = data.session || null;
   if (state.session && state.session.csrf_token) {
     state.csrfToken = state.session.csrf_token;
@@ -121,8 +147,8 @@ function applyDayLockState() {
   appScreen.classList.remove("hidden");
 
   if (state.isDayClosed) {
-    const unlockAt = (state.closedInfo && state.closedInfo.unlock_at) ? state.closedInfo.unlock_at : "05:00 AM";
-    banner.textContent = `DAILY SALES CLOSED — BILLING LOCKED UNTIL ${unlockAt} (5:00 AM)`;
+    const unlockAt = (state.closedInfo && state.closedInfo.unlock_at) ? state.closedInfo.unlock_at : "4 hours after closing";
+    banner.textContent = `DAILY SALES CLOSED — BILLING LOCKED UNTIL ${unlockAt}`;
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -189,11 +215,9 @@ function renderRefCodeList() {
     if (grp !== lastGroup) {
       lastGroup = grp;
       const arrow = isExpanded ? "▼" : "▶";
-      const hdrStyle = isExpanded
-        ? "background:#15803d;color:#ffffff;font-weight:700;text-align:left;border:1px solid #22c55e;"
-        : "background:#000000;color:#22c55e;font-weight:700;text-align:left;border:1px solid #22c55e;";
+      const cls = isExpanded ? "grp-toggle-cell expanded" : "grp-toggle-cell";
       rows.push(
-        `<tr class="grp-toggle" data-grp="${grp}" style="cursor:pointer;"><td colspan="3" style="${hdrStyle}">${arrow} ${grp.toUpperCase()}</td></tr>`
+        `<tr class="grp-toggle" data-grp="${escHtml(grp)}" style="cursor:pointer;"><td colspan="3" class="${cls}">${arrow} ${escHtml(grp.toUpperCase())}</td></tr>`
       );
     }
     if (isExpanded) {
@@ -226,6 +250,7 @@ function renderRefCodeList() {
 
 function addItemToCart(item, qty) {
   if (!item || item.is_blocked) return showToast("Item is blocked or invalid!");
+  state.pendingPrintBill = null;
   const q = Math.max(1, Number(qty) || 1);
   const existing = state.cart.find((c) => c.item_id === item.id);
   if (existing) {
@@ -244,7 +269,8 @@ function addItemToCart(item, qty) {
 }
 
 function calculateTotals() {
-  const discPct = Number(document.getElementById("discountPct").value || 0);
+  const rawDisc = Number(document.getElementById("discountPct").value || 0);
+  const discPct = Number.isFinite(rawDisc) ? Math.max(0, Math.min(100, rawDisc)) : 0;
   const subtotal = state.cart.reduce((s, c) => s + c.rate * c.qty, 0);
   const discAmt = subtotal * (discPct / 100);
   const rawTotal = subtotal - discAmt;
@@ -256,7 +282,7 @@ function calculateTotals() {
 function renderCart() {
   const tbody = document.getElementById("cartBody");
   if (state.cart.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#ffffff;padding:24px;">ENTER ITEM CODE ABOVE TO BEGIN BILLING</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px;">ENTER ITEM CODE ABOVE TO BEGIN BILLING</td></tr>`;
   } else {
     tbody.innerHTML = state.cart
       .map(
@@ -280,8 +306,8 @@ function renderCart() {
 }
 
 window.setLineQty = (idx, val) => {
-  const q = Number(val);
-  if (q <= 0) state.cart.splice(idx, 1);
+  const q = Math.floor(Number(val));
+  if (!Number.isFinite(q) || q <= 0) state.cart.splice(idx, 1);
   else state.cart[idx].qty = q;
   renderCart();
 };
@@ -316,53 +342,118 @@ function commitEntry() {
   clearEntryInputs();
 }
 
-function formatReceipt(bill, items) {
+function getReceiptConfig(overrideCfg = null) {
+  const c = overrideCfg || state.company || {};
+  const cols = Math.max(30, Math.min(50, Number(c.bill_columns || (c.print_paper_width === "58mm" ? 32 : 40))));
+  const divCh = ["-", "=", "*", "."].includes(c.bill_divider_char) ? c.bill_divider_char : "-";
+  return {
+    name: c.name ?? "Udupi Gardenia",
+    tagline: c.tagline ?? "",
+    address: c.address ?? "",
+    phone: c.phone ?? "",
+    gstin: c.gstin ?? "",
+    receipt_footer: c.receipt_footer ?? "Thank you! Visit Again!",
+    bill_title: c.bill_title ?? "",
+    cols,
+    divCh,
+    show_tagline: c.show_tagline !== 0 && c.show_tagline !== false,
+    show_address: c.show_address !== 0 && c.show_address !== false,
+    show_phone: c.show_phone !== 0 && c.show_phone !== false,
+    show_gstin: c.show_gstin !== 0 && c.show_gstin !== false,
+    show_table_waiter: c.show_table_waiter !== 0 && c.show_table_waiter !== false,
+    show_round_off: c.show_round_off !== 0 && c.show_round_off !== false,
+    show_qr_on_bill: c.show_qr_on_bill !== 0 && c.show_qr_on_bill !== false,
+    highlight_total: c.highlight_total !== 0 && c.highlight_total !== false,
+  };
+}
+
+function formatReceipt(bill, items, overrideCfg = null) {
+  const cfg = getReceiptConfig(overrideCfg);
+  const W = cfg.cols;
   const pad = (s, n) => String(s).slice(0, n).padEnd(n, " ");
   const rpad = (s, n) => String(s).slice(0, n).padStart(n, " ");
   const center = (s) => {
-    const str = String(s || "").slice(0, 40);
-    return " ".repeat(Math.max(0, Math.floor((40 - str.length) / 2))) + str;
+    const str = String(s || "").slice(0, W);
+    return " ".repeat(Math.max(0, Math.floor((W - str.length) / 2))) + str;
   };
+  const sep = cfg.divCh.repeat(W);
+  const dbl = "=".repeat(W);
+  const qtyW = 3;
+  const rateW = 5;
+  const amtW = 8;
+  const nameW = Math.max(10, W - qtyW - rateW - amtW - 3);
+  const labelW = W - 12;
+
+  const billCols = labelW + 12;
+  const totalCols = cfg.highlight_total ? Math.max(24, Math.floor(billCols / 1.18)) : billCols;
+  const totalAmtW = cfg.highlight_total ? Math.min(11, Math.max(fmt(bill.total_amt).length, totalCols - 17)) : 11;
+  const totalLabelW = Math.max(8, totalCols - 1 - totalAmtW);
   const lines = [
-    center(state.company.name || "Udupi Gardenia"),
-    state.company.tagline ? center(state.company.tagline) : null,
-    state.company.address ? center(state.company.address) : null,
-    state.company.gstin ? center(`GSTIN: ${state.company.gstin}`) : null,
-    "----------------------------------------",
+    center(cfg.name || "Udupi Gardenia"),
+    cfg.show_tagline && cfg.tagline ? center(cfg.tagline) : null,
+    cfg.show_address && cfg.address ? center(cfg.address) : null,
+    cfg.show_phone && cfg.phone ? center(`Ph: ${cfg.phone}`) : null,
+    cfg.show_gstin && cfg.gstin ? center(`GSTIN: ${cfg.gstin}`) : null,
+    cfg.bill_title ? center(cfg.bill_title) : null,
+    sep,
     `Bill No: ${bill.bill_no}   Date: ${bill.bill_date}`,
     `Time   : ${bill.bill_time}  Type: ${bill.order_type}`,
-    bill.table_no || bill.waiter_name
+    cfg.show_table_waiter && (bill.table_no || bill.waiter_name)
       ? `Table  : ${bill.table_no || "-"}   Waiter: ${bill.waiter_name || "-"}`
       : null,
-    "----------------------------------------",
-    "Item                 Qty   Rate   Amount",
-    "----------------------------------------",
+    sep,
+    `${pad("Item", nameW)} ${rpad("Qty", qtyW)} ${rpad("Rate", rateW)} ${rpad("Amount", amtW)}`,
+    sep,
     ...items.map(
       (it) =>
-        `${pad(it.item_name, 20)} ${rpad(it.qty, 3)} ${rpad(Number(it.rate).toFixed(0), 6)} ${rpad((it.qty * it.rate).toFixed(2), 8)}`
+        `${pad(it.item_name, nameW)} ${rpad(it.qty, qtyW)} ${rpad(Number(it.rate).toFixed(0), rateW)} ${rpad((it.qty * it.rate).toFixed(2), amtW)}`
     ),
-    "----------------------------------------",
-    `${pad("Subtotal", 28)} ${rpad(fmt(bill.subtotal), 11)}`,
+    sep,
+    `${pad("Subtotal", labelW)} ${rpad(fmt(bill.subtotal), 11)}`,
     Number(bill.discount_amt) > 0
-      ? `${pad(`Discount (${bill.discount_pct}%)`, 28)} ${rpad("-" + fmt(bill.discount_amt), 11)}`
+      ? `${pad(`Discount (${bill.discount_pct}%)`, labelW)} ${rpad("-" + fmt(bill.discount_amt), 11)}`
       : null,
-    `${pad("Round Off", 28)} ${rpad(fmt(bill.round_off), 11)}`,
-    "========================================",
-    `${pad(`NET TOTAL (${bill.payment_mode})`, 28)} ${rpad(fmt(bill.total_amt), 11)}`,
-    "========================================",
-    center(state.company.receipt_footer || "Thank you! Visit Again!"),
+    cfg.show_round_off ? `${pad("Round Off", labelW)} ${rpad(fmt(bill.round_off), 11)}` : null,
+    dbl,
+    `${pad(`NET TOTAL (${bill.payment_mode})`, totalLabelW)} ${rpad(fmt(bill.total_amt), totalAmtW)}`,
+    dbl,
+    center(cfg.receipt_footer || "Thank you! Visit Again!"),
   ].filter(Boolean);
   return lines.join("\n");
+}
+
+function renderReceiptPaper(el, text, highlightTotal = true) {
+  if (!el) return;
+  if (!text) {
+    el.textContent = "";
+    return;
+  }
+  if (!highlightTotal) {
+    el.textContent = text;
+    return;
+  }
+  const html = text
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trimStart();
+      if (trimmed.startsWith("NET TOTAL") || trimmed.startsWith("NET SALES")) {
+        return `<span class="receipt-total-line">${escHtml(line)}</span>`;
+      }
+      return escHtml(line);
+    })
+    .join("\n");
+  el.innerHTML = html;
 }
 
 function populateReceiptModal(title, text, showQr = false) {
   document.getElementById("modalTitle").textContent = title;
   const preview = document.getElementById("receiptPreview");
-  preview.textContent = text;
+  renderReceiptPaper(preview, text, getReceiptConfig().highlight_total);
   preview.classList.toggle("hidden", !text);
   const qrBox = document.getElementById("receiptQrBox");
   const qrImg = document.getElementById("receiptQrImg");
-  if (showQr && state.company.payment_qr) {
+  const allowQr = !text || state.company.show_qr_on_bill !== 0;
+  if (showQr && allowQr && state.company.payment_qr) {
     qrImg.src = state.company.payment_qr;
     qrBox.classList.remove("hidden");
   } else {
@@ -408,8 +499,10 @@ async function printReceiptDirect(title, text, showQr = false) {
 }
 
 async function saveBill(andPrint = false) {
+  if (state.isSavingBill) return;
   if (state.isDayClosed) return showToast(`Daily sales closed! Billing locked until ${state.closedInfo?.unlock_at || "4 hours after closing"}.`);
   if (state.cart.length === 0) return showToast("No items in bill!");
+  state.isSavingBill = true;
   const payload = {
     order_type: document.getElementById("orderType").value,
     table_no: document.getElementById("tableSelect").value,
@@ -418,21 +511,29 @@ async function saveBill(andPrint = false) {
     discount_pct: Number(document.getElementById("discountPct").value || 0),
     items: state.cart,
   };
-  const data = await api("/api/bills", { method: "POST", body: JSON.stringify(payload) });
-  state.lastSavedBill = data;
-  state.cart = [];
-  document.getElementById("discountPct").value = 0;
-  renderCart();
-  await bootstrap();
-  if (andPrint) {
-    printReceiptDirect(`BILL #${data.bill.bill_no}`, formatReceipt(data.bill, data.items), true);
-    showToast(`BILL #${data.bill.bill_no} GENERATED`);
-  } else {
-    showToast(`BILL #${data.bill.bill_no} SAVED — PRESS [+] TO PRINT`);
+  try {
+    const data = await api("/api/bills", { method: "POST", body: JSON.stringify(payload) });
+    state.cart = [];
+    document.getElementById("discountPct").value = 0;
+    renderCart();
+    await bootstrap();
+    if (andPrint) {
+      state.pendingPrintBill = null;
+      await printReceiptDirect(`BILL #${data.bill.bill_no}`, formatReceipt(data.bill, data.items), true);
+      showToast(`BILL #${data.bill.bill_no} GENERATED`);
+    } else {
+      state.pendingPrintBill = data;
+      showToast(`BILL #${data.bill.bill_no} SAVED — PRESS [+] TO PRINT`);
+    }
+  } catch (err) {
+    showToast(err.message || "Failed to save bill");
+  } finally {
+    state.isSavingBill = false;
   }
 }
 
 async function printCurrentOrLastBill() {
+  if (state.isSavingBill) return;
   const modal = document.getElementById("receiptModal");
   if (!modal.classList.contains("hidden")) {
     window.print();
@@ -442,12 +543,13 @@ async function printCurrentOrLastBill() {
     await saveBill(true);
     return;
   }
-  if (state.lastSavedBill) {
-    const d = state.lastSavedBill;
-    printReceiptDirect(`BILL #${d.bill.bill_no}`, formatReceipt(d.bill, d.items), true);
+  if (state.pendingPrintBill) {
+    const d = state.pendingPrintBill;
+    state.pendingPrintBill = null;
+    await printReceiptDirect(`BILL #${d.bill.bill_no}`, formatReceipt(d.bill, d.items), true);
     return;
   }
-  showToast("No bill to print!");
+  showToast("No items in bill!");
 }
 
 async function printKot() {
@@ -459,21 +561,31 @@ async function printKot() {
     waiter_name: document.getElementById("waiterSelect").value,
     items: state.cart,
   };
-  const data = await api("/api/kots", { method: "POST", body: JSON.stringify(payload) });
-  const k = data.kot;
-  const lines = [
-    "         KITCHEN ORDER TICKET",
-    "----------------------------------------",
-    `KOT No : ${k.kot_no}     Date: ${k.kot_date}`,
-    `Time   : ${k.kot_time}   Type: ${k.order_type}`,
-    `Table  : ${k.table_no || "-"}    Waiter: ${k.waiter_name || "-"}`,
-    "----------------------------------------",
-    "Item                                 Qty",
-    "----------------------------------------",
-    ...state.cart.map((c) => `${c.name.slice(0, 34).padEnd(35, " ")} ${String(c.qty).padStart(4, " ")}`),
-    "----------------------------------------",
-  ];
-  openReceiptModal(`KOT #${k.kot_no}`, lines.join("\n"));
+  try {
+    const data = await api("/api/kots", { method: "POST", body: JSON.stringify(payload) });
+    const k = data.kot;
+    const lines = [
+      "         KITCHEN ORDER TICKET",
+      "----------------------------------------",
+      `KOT No : ${k.kot_no}     Date: ${k.kot_date}`,
+      `Time   : ${k.kot_time}   Type: ${k.order_type}`,
+      `Table  : ${k.table_no || "-"}    Waiter: ${k.waiter_name || "-"}`,
+      "----------------------------------------",
+      "Item                                 Qty",
+      "----------------------------------------",
+      ...state.cart.map((c) => `${c.name.slice(0, 34).padEnd(35, " ")} ${String(c.qty).padStart(4, " ")}`),
+      "----------------------------------------",
+    ];
+    const kotText = lines.join("\n");
+    if (getEffectivePrinter()) {
+      await printReceiptDirect(`KOT #${k.kot_no}`, kotText);
+      showToast(`KOT #${k.kot_no} PRINTED`);
+    } else {
+      openReceiptModal(`KOT #${k.kot_no}`, kotText);
+    }
+  } catch (err) {
+    showToast(err.message || "Failed to generate KOT");
+  }
 }
 
 async function loadBills(dateFilter = "") {
@@ -493,16 +605,21 @@ async function loadBills(dateFilter = "") {
         <td class="num">${fmt(b.total_amt)}</td>
         <td class="${b.status === "PAID" ? "badge-ok" : "badge-warn"}">${b.status}</td>
         <td>
-          <button class="dos-btn sm" onclick="reprintBill(${b.bill_no})">PRINT</button>
+          <button class="dos-btn sm" onclick="reprintBill(${b.bill_no}, ${b.id})">PRINT</button>
         </td>
       </tr>`
     )
     .join("");
 }
 
-window.reprintBill = async (billNo) => {
-  const data = await api(`/api/bills/${billNo}`);
-  printReceiptDirect(`BILL #${billNo} (COPY)`, formatReceipt(data.bill, data.items), true);
+window.reprintBill = async (billNo, billId) => {
+  try {
+    const query = billId ? `?id=${encodeURIComponent(billId)}` : "";
+    const data = await api(`/api/bills/${billNo}${query}`);
+    await printReceiptDirect(`BILL #${billNo} (COPY)`, formatReceipt(data.bill, data.items), true);
+  } catch (err) {
+    showToast(err.message || "Failed to reprint bill");
+  }
 };
 
 function renderItemsTable() {
@@ -540,8 +657,12 @@ window.editItem = (id) => {
 };
 
 window.toggleBlockItem = async (id) => {
-  await api(`/api/items/${id}/toggle-block`, { method: "PATCH" });
-  await bootstrap();
+  try {
+    await api(`/api/items/${id}/toggle-block`, { method: "PATCH" });
+    await bootstrap();
+  } catch (err) {
+    showToast(err.message || "Failed to update item");
+  }
 };
 
 async function loadSalesReport() {
@@ -557,7 +678,7 @@ async function loadSalesReport() {
     })
     .join("");
   document.getElementById("reportDailyFoot").innerHTML =
-    `<tr style="color:#ffffff;font-weight:700;border-top:1px solid #ffffff"><td>TOTAL</td><td class="num">${tb}</td><td class="num">${fmt(ts)}</td><td class="num">${fmt(tr)}</td><td class="num">${fmt(tn)}</td></tr>`;
+    `<tr style="color:var(--text);font-weight:700;border-top:1px solid var(--border-strong)"><td>TOTAL</td><td class="num">${tb}</td><td class="num">${fmt(ts)}</td><td class="num">${fmt(tr)}</td><td class="num">${fmt(tn)}</td></tr>`;
 
   document.getElementById("reportCategoryBody").innerHTML = (data.by_category || [])
     .map((c) => `<tr><td>${c.category}</td><td class="num">${c.qty}</td><td class="num">${fmt(c.amount)}</td></tr>`)
@@ -573,42 +694,60 @@ async function loadSalesReport() {
 }
 
 function setReportRange(mode) {
-  const now = new Date();
-  const toStr = now.toISOString().slice(0, 10);
+  const baseStr = state.businessDate || localDateStr();
+  const [y, m, d] = baseStr.split("-").map(Number);
+  const now = new Date(y, m - 1, d);
   let fromDate = new Date(now);
-  if (mode === "weekly") {
+  let toDate = new Date(now);
+  if (mode === "yesterday") {
+    fromDate.setDate(now.getDate() - 1);
+    toDate = new Date(fromDate);
+  } else if (mode === "daybefore") {
+    fromDate.setDate(now.getDate() - 2);
+    toDate = new Date(fromDate);
+  } else if (mode === "weekly") {
     const day = now.getDay(); // 0=Sun..6=Sat
     const diff = day === 0 ? 6 : day - 1;
     fromDate.setDate(now.getDate() - diff);
   } else if (mode === "monthly") {
     fromDate.setDate(1);
   }
-  document.getElementById("repFrom").value = fromDate.toISOString().slice(0, 10);
-  document.getElementById("repTo").value = toStr;
+  document.getElementById("repFrom").value = localDateStr(fromDate);
+  document.getElementById("repTo").value = localDateStr(toDate);
   loadSalesReport();
+}
+
+function offsetDateStr(daysAgo) {
+  const baseStr = state.businessDate || localDateStr();
+  const [y, m, d] = baseStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() - daysAgo);
+  return localDateStr(dt);
 }
 
 function formatZReport(c) {
   const payList = typeof c.payment_json === "string" ? JSON.parse(c.payment_json || "[]") : (c.payment_json || []);
   const catList = typeof c.category_json === "string" ? JSON.parse(c.category_json || "[]") : (c.category_json || []);
+  const zTotalPad = getReceiptConfig().highlight_total ? 18 : 24;
   const lines = [
     `             ${state.company.name || "Udupi Gardenia"}`,
     "          DAILY CLOSING (Z-REPORT)",
     `Date      : ${c.close_date}`,
     `Closed At : ${c.closed_at}`,
+    c.unlock_at ? `Unlock At : ${c.unlock_at}` : null,
     "----------------------------------------",
     `Paid Bills   : ${String(c.paid_bills).padStart(24)}`,
     `Refund Bills : ${String(c.refund_bills).padStart(24)}`,
     `Gross Sales  : ${fmt(c.gross_sales).padStart(24)}`,
     `Refunds      : ${fmt(c.refund_amt).padStart(24)}`,
     "========================================",
-    `NET SALES    : ${fmt(c.net_sales).padStart(24)}`,
+    `NET SALES    : ${fmt(c.net_sales).padStart(zTotalPad)}`,
     "========================================",
     "PAYMENT BREAKDOWN:",
-    ...payList.map((p) => `${p.payment_mode.padEnd(20)} ${String(p.count).padStart(4)} ${fmt(p.total).padStart(14)}`),
+    ...payList.map((p) => `${String(p.payment_mode || "Other").padEnd(20)} ${String(p.count || 0).padStart(4)} ${fmt(p.total).padStart(14)}`),
     "----------------------------------------",
     "CATEGORY BREAKDOWN:",
-    ...catList.map((g) => `${g.category.slice(0, 20).padEnd(20)} ${String(g.qty).padStart(4)} ${fmt(g.amount).padStart(14)}`),
+    ...catList.map((g) => `${String(g.category || "Uncategorized").slice(0, 20).padEnd(20)} ${String(g.qty || 0).padStart(4)} ${fmt(g.amount).padStart(14)}`),
     "----------------------------------------",
     c.notes ? `Notes: ${c.notes}` : null,
   ].filter(Boolean);
@@ -616,24 +755,31 @@ function formatZReport(c) {
 }
 
 async function loadDailyClose() {
-  const targetDate = document.getElementById("closeDateInput").value || new Date().toISOString().slice(0, 10);
+  const targetDate = document.getElementById("closeDateInput").value || state.businessDate || localDateStr();
   const data = await api(`/api/daily-close?date=${encodeURIComponent(targetDate)}`);
   const s = data.summary;
   const banner = document.getElementById("closeStatusBanner");
   const closeBtn = document.getElementById("confirmCloseDayBtn");
   const notesEl = document.getElementById("closeNotesInput");
-  if (data.closure) {
-    banner.innerHTML = `<span class="badge-ok">CLOSED (LOCKED)</span> on ${data.closure.closed_at} — Billing locked for ${data.date}`;
-    notesEl.value = data.closure.notes || "";
+  if (data.is_locked) {
+    const unlockAt = data.lock_unlock_at || (data.closure && data.closure.unlock_at) || "4 hours";
+    banner.innerHTML = `<span class="badge-ok">CLOSED (LOCKED)</span> — Billing locked until ${unlockAt}`;
+    notesEl.value = (data.closure && data.closure.notes) || "";
     notesEl.disabled = true;
     closeBtn.disabled = true;
-    closeBtn.textContent = "DAY ALREADY CLOSED";
+    closeBtn.textContent = "DAY LOCKED";
+  } else if (data.closure) {
+    banner.innerHTML = `<span class="badge-ok">CLOSED</span> on ${data.closure.closed_at}`;
+    notesEl.value = data.closure.notes || "";
+    notesEl.disabled = false;
+    closeBtn.disabled = false;
+    closeBtn.textContent = "CLOSE DAILY SALES";
   } else {
-    banner.innerHTML = `<span class="badge-warn">OPEN</span> — Not closed yet for ${data.date}`;
+    banner.innerHTML = `<span class="badge-warn">OPEN</span> — Ready to close for ${data.date}`;
     notesEl.value = "";
     notesEl.disabled = false;
     closeBtn.disabled = false;
-    closeBtn.textContent = "CLOSE DAILY SALES & PRINT Z-REPORT";
+    closeBtn.textContent = "CLOSE DAILY SALES";
   }
 
   document.getElementById("closeSummaryBody").innerHTML = `
@@ -641,73 +787,218 @@ async function loadDailyClose() {
     <tr><td>Refund Bills</td><td class="num">${s.refund_bills}</td></tr>
     <tr><td>Gross Sales</td><td class="num">${fmt(s.gross_sales)}</td></tr>
     <tr><td>Refund Amount</td><td class="num">${fmt(s.refund_amt)}</td></tr>
-    <tr><td style="color:#22c55e;font-weight:700">NET SALES</td><td class="num" style="color:#22c55e;font-weight:700">${fmt(s.net_sales)}</td></tr>
+    <tr><td style="color:var(--green);font-weight:700">NET SALES</td><td class="num" style="color:var(--green);font-weight:700">${fmt(s.net_sales)}</td></tr>
   `;
 
   document.getElementById("closeCategoryBody").innerHTML = (data.by_category || [])
     .map((c) => `<tr><td>${c.category}</td><td class="num">${c.qty}</td><td class="num">${fmt(c.amount)}</td></tr>`)
-    .join("") || `<tr><td colspan="3" style="color:#64748b">No sales for this date</td></tr>`;
+    .join("") || `<tr><td colspan="3" style="color:var(--c-blue)">No sales for this date</td></tr>`;
 
   window._closeHistoryMap = {};
   document.getElementById("closeHistoryBody").innerHTML = (data.history || [])
     .map((h) => {
-      window._closeHistoryMap[h.close_date] = h;
+      window._closeHistoryMap[h.id] = h;
       return `<tr>
         <td><strong>${h.close_date}</strong></td>
         <td class="num">${h.paid_bills}</td>
         <td class="num">${fmt(h.net_sales)}</td>
         <td>${h.closed_at}</td>
-        <td><button class="dos-btn sm" onclick="printClosure('${h.close_date}')">PRINT</button></td>
+        <td><button class="dos-btn sm" onclick="printClosure(${h.id})">PRINT</button></td>
       </tr>`;
     })
     .join("");
+  window._lastDailyCloseData = data;
 }
 
-window.printClosure = (closeDate) => {
-  const c = window._closeHistoryMap && window._closeHistoryMap[closeDate];
-  if (c) printReceiptDirect(`Z-REPORT ${closeDate}`, formatZReport(c));
+function getEffectivePrinter() {
+  const configured = state.company ? state.company.thermal_printer : "";
+  return configured === "__BROWSER__"
+    ? ""
+    : configured || (state.company && state.company.auto_thermal_printer) || "";
+}
+
+async function printZReportOnly(overrideDate = null, preferFullDay = false) {
+  try {
+    const targetDate =
+      overrideDate ||
+      document.getElementById("closeDateInput").value ||
+      state.businessDate ||
+      localDateStr();
+    const data = await api(`/api/daily-close?date=${encodeURIComponent(targetDate)}`);
+    const isPastDate = targetDate < (state.businessDate || localDateStr());
+    const useFullDay = preferFullDay || isPastDate || (data.summary.paid_bills === 0 && data.full_day && data.full_day.summary.paid_bills > 0);
+    const src = useFullDay && data.full_day ? data.full_day : data;
+    const zObj = {
+      close_date: data.date,
+      closed_at: useFullDay ? `FULL DAY REPORT (${data.date})` : "CURRENT SHIFT (OPEN)",
+      unlock_at: "",
+      paid_bills: src.summary.paid_bills,
+      refund_bills: src.summary.refund_bills,
+      gross_sales: src.summary.gross_sales,
+      refund_amt: src.summary.refund_amt,
+      net_sales: src.summary.net_sales,
+      payment_json: src.by_payment || [],
+      category_json: src.by_category || [],
+      notes: (data.closure && data.closure.notes) || document.getElementById("closeNotesInput")?.value.trim() || "",
+    };
+    const zText = formatZReport(zObj);
+    if (getEffectivePrinter()) {
+      await printReceiptDirect(`Z-REPORT ${targetDate}`, zText);
+      showToast(`Z-REPORT ${targetDate} PRINTED`);
+    } else {
+      openReceiptModal(`Z-REPORT ${targetDate}`, zText);
+    }
+  } catch (err) {
+    showToast(err.message || "Failed to load Z-Report");
+  }
+}
+
+window.printClosure = async (closureId) => {
+  const c = window._closeHistoryMap && window._closeHistoryMap[closureId];
+  if (!c) return;
+  const text = formatZReport(c);
+  if (getEffectivePrinter()) {
+    await printReceiptDirect(`Z-REPORT ${c.close_date}`, text);
+    showToast(`Z-REPORT ${c.close_date} PRINTED`);
+  } else {
+    openReceiptModal(`Z-REPORT ${c.close_date}`, text);
+  }
 };
 
 async function confirmCloseDay() {
-  const targetDate = document.getElementById("closeDateInput").value || new Date().toISOString().slice(0, 10);
-  if (!confirm(`1st Confirmation: Close daily sales for ${targetDate}?`)) return;
-  if (!confirm(`2nd Confirmation (FINAL): After closing, NO new bills or KOTs can be made until 5:00 AM next business day. Proceed?`)) return;
+  const targetDate = document.getElementById("closeDateInput").value || state.businessDate || localDateStr();
+  if (!confirm(`Close daily sales for ${targetDate} and print Z-Report?\nBill numbers will reset to #1 for new bills.`)) return;
 
+  const btn = document.getElementById("confirmCloseDayBtn");
   const notes = document.getElementById("closeNotesInput").value.trim();
-  const data = await api("/api/daily-close", {
-    method: "POST",
-    body: JSON.stringify({ date: targetDate, notes }),
-  });
-  await bootstrap();
-  await loadDailyClose();
-  printReceiptDirect(`Z-REPORT ${targetDate}`, formatZReport(data.closure));
-  showToast(`DAILY SALES CLOSED — LOCKED UNTIL ${data.closure.unlock_at}`);
+  btn.disabled = true;
+  try {
+    const data = await api("/api/daily-close", {
+      method: "POST",
+      body: JSON.stringify({ date: targetDate, notes }),
+    });
+    await bootstrap();
+    await loadDailyClose();
+    const zText = formatZReport(data.closure);
+    if (getEffectivePrinter()) {
+      await printReceiptDirect(`Z-REPORT ${targetDate}`, zText);
+    } else {
+      openReceiptModal(`Z-REPORT ${targetDate}`, zText);
+    }
+    showToast("DAILY SALES CLOSED — Z-REPORT GENERATED (NEXT BILL #1)");
+  } catch (err) {
+    showToast(err.message || "Failed to close day");
+    await loadDailyClose();
+  }
 }
 
-function applyPrintSettings() {
-  const c = state.company || {};
+function applyPrintSettings(overrideCfg = null) {
+  const c = overrideCfg || state.company || {};
   const root = document.documentElement.style;
+  const fontFam = c.print_font_family || "Consolas";
+  const fontExpr =
+    fontFam === "monospace" ? "ui-monospace, Consolas, monospace" : `"${fontFam}", Consolas, monospace`;
   root.setProperty("--print-width", c.print_paper_width === "58mm" ? "48mm" : "72mm");
+  root.setProperty("--print-font-family", fontExpr);
   root.setProperty("--print-font-size", `${Number(c.print_font_size || 11)}px`);
+  root.setProperty("--print-line-height", String(Number(c.print_line_height || 1.2)));
   root.setProperty("--print-font-weight", c.print_bold ? "700" : "400");
+  root.setProperty("--print-margin-x", `${Math.max(0, Number(c.print_margin_x ?? 2))}mm`);
+  root.setProperty("--print-margin-top", `${Math.max(0, Number(c.print_margin_top ?? 1))}mm`);
   root.setProperty("--print-feed-bottom", `${Math.max(0, Number(c.print_feed_lines ?? 0)) * 2}mm`);
 }
 
+function readBillFormConfig() {
+  return {
+    name: document.getElementById("compName").value,
+    tagline: document.getElementById("compTagline").value,
+    address: document.getElementById("compAddress").value,
+    phone: document.getElementById("compPhone").value,
+    gstin: document.getElementById("compGstin").value,
+    receipt_footer: document.getElementById("compFooter").value,
+    bill_title: document.getElementById("compBillTitle").value,
+    thermal_printer: document.getElementById("compPrinter").value,
+    print_paper_width: document.getElementById("compPaperWidth").value,
+    print_font_family: document.getElementById("compFontFamily").value,
+    print_font_size: Number(document.getElementById("compFontSize").value || 11),
+    print_line_height: Number(document.getElementById("compLineHeight").value || 1.2),
+    print_margin_x: Number(document.getElementById("compMarginX").value ?? 2),
+    print_margin_top: Number(document.getElementById("compMarginTop").value ?? 1),
+    print_feed_lines: Number(document.getElementById("compFeedLines").value ?? 3),
+    bill_columns: Number(document.getElementById("compBillCols").value || 40),
+    bill_divider_char: document.getElementById("compDividerChar").value || "-",
+    print_bold: Number(document.getElementById("compPrintBold").value || 0),
+    show_tagline: document.getElementById("compShowTagline").checked ? 1 : 0,
+    show_address: document.getElementById("compShowAddress").checked ? 1 : 0,
+    show_phone: document.getElementById("compShowPhone").checked ? 1 : 0,
+    show_gstin: document.getElementById("compShowGstin").checked ? 1 : 0,
+    show_table_waiter: document.getElementById("compShowTableWaiter").checked ? 1 : 0,
+    show_round_off: document.getElementById("compShowRoundOff").checked ? 1 : 0,
+    show_qr_on_bill: document.getElementById("compShowQrOnBill").checked ? 1 : 0,
+    highlight_total: document.getElementById("compHighlightTotal").checked ? 1 : 0,
+    payment_qr: state.pendingQr || "",
+  };
+}
+
+function renderLiveBillPreview() {
+  const pre = document.getElementById("liveBillPreview");
+  if (!pre) return;
+  const cfg = readBillFormConfig();
+  applyPrintSettings(cfg);
+  const sampleBill = {
+    bill_no: 12,
+    bill_date: state.businessDate || localDateStr(),
+    bill_time: "12:30:45",
+    order_type: "Dine-In",
+    table_no: "T3",
+    waiter_name: "Ramesh",
+    payment_mode: "UPI",
+    subtotal: 210.0,
+    discount_pct: 0,
+    discount_amt: 0,
+    round_off: 0,
+    total_amt: 210.0,
+  };
+  const sampleItems = [
+    { item_name: "Masala Dosa", qty: 1, rate: 120 },
+    { item_name: "Coffee", qty: 2, rate: 40 },
+    { item_name: "Vada (1 Nos)", qty: 1, rate: 60 },
+  ];
+  renderReceiptPaper(pre, formatReceipt(sampleBill, sampleItems, cfg), !!cfg.highlight_total);
+}
+
 function populateCompanyForm() {
-  document.getElementById("compName").value = state.company.name || "";
-  document.getElementById("compTagline").value = state.company.tagline || "";
-  document.getElementById("compAddress").value = state.company.address || "";
-  document.getElementById("compPhone").value = state.company.phone || "";
-  document.getElementById("compGstin").value = state.company.gstin || "";
-  document.getElementById("compFooter").value = state.company.receipt_footer || "";
-  document.getElementById("compPaperWidth").value = state.company.print_paper_width || "80mm";
-  document.getElementById("compFontSize").value = state.company.print_font_size ?? 11;
-  document.getElementById("compFeedLines").value = state.company.print_feed_lines ?? 3;
-  document.getElementById("compPrintBold").value = state.company.print_bold ? "1" : "0";
-  state.pendingQr = state.company.payment_qr || "";
+  const c = state.company || {};
+  document.getElementById("compName").value = c.name || "";
+  document.getElementById("compTagline").value = c.tagline || "";
+  document.getElementById("compAddress").value = c.address || "";
+  document.getElementById("compPhone").value = c.phone || "";
+  document.getElementById("compGstin").value = c.gstin || "";
+  document.getElementById("compFooter").value = c.receipt_footer || "";
+  document.getElementById("compBillTitle").value = c.bill_title || "";
+  document.getElementById("compPaperWidth").value = c.print_paper_width || "80mm";
+  document.getElementById("compFontFamily").value = c.print_font_family || "Consolas";
+  document.getElementById("compFontSize").value = c.print_font_size ?? 11;
+  document.getElementById("compLineHeight").value = c.print_line_height ?? 1.2;
+  document.getElementById("compMarginX").value = c.print_margin_x ?? 2;
+  document.getElementById("compMarginTop").value = c.print_margin_top ?? 1;
+  document.getElementById("compFeedLines").value = c.print_feed_lines ?? 3;
+  document.getElementById("compBillCols").value = c.bill_columns ?? 40;
+  document.getElementById("compDividerChar").value = c.bill_divider_char || "-";
+  document.getElementById("compPrintBold").value = c.print_bold ? "1" : "0";
+  document.getElementById("compShowTagline").checked = c.show_tagline !== 0;
+  document.getElementById("compShowAddress").checked = c.show_address !== 0;
+  document.getElementById("compShowPhone").checked = c.show_phone !== 0;
+  document.getElementById("compShowGstin").checked = c.show_gstin !== 0;
+  document.getElementById("compShowTableWaiter").checked = c.show_table_waiter !== 0;
+  document.getElementById("compShowRoundOff").checked = c.show_round_off !== 0;
+  document.getElementById("compShowQrOnBill").checked = c.show_qr_on_bill !== 0;
+  document.getElementById("compHighlightTotal").checked = c.highlight_total !== 0;
+  state.pendingQr = c.payment_qr || "";
   applyPrintSettings();
   updateQrPreview();
   loadPrintersDropdown();
+  renderLiveBillPreview();
 }
 
 async function loadPrintersDropdown() {
@@ -790,9 +1081,13 @@ async function loadBackups() {
 }
 
 window.toggleUserActive = async (id) => {
-  await api(`/api/users/${id}/toggle-active`, { method: "PATCH" });
-  await bootstrap();
-  showToast("USER STATUS UPDATED");
+  try {
+    await api(`/api/users/${id}/toggle-active`, { method: "PATCH" });
+    await bootstrap();
+    showToast("USER STATUS UPDATED");
+  } catch (err) {
+    showToast(err.message || "Failed to update user");
+  }
 };
 
 function switchView(viewName) {
@@ -942,6 +1237,7 @@ function wireEvents() {
   document.getElementById("discountPct").addEventListener("input", renderCart);
   document.getElementById("clearCartBtn").onclick = () => {
     state.cart = [];
+    state.pendingPrintBill = null;
     renderCart();
     clearEntryInputs();
   };
@@ -975,29 +1271,39 @@ function wireEvents() {
       price: Number(document.getElementById("itemPrice").value),
       tax_rate: 0,
     };
-    if (id) await api(`/api/items/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else await api("/api/items", { method: "POST", body: JSON.stringify(payload) });
-    document.getElementById("resetItemFormBtn").click();
-    await bootstrap();
-    showToast("ITEM SAVED");
+    try {
+      if (id) await api(`/api/items/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+      else await api("/api/items", { method: "POST", body: JSON.stringify(payload) });
+      document.getElementById("resetItemFormBtn").click();
+      await bootstrap();
+      showToast("ITEM SAVED");
+    } catch (err) {
+      showToast(err.message || "Failed to save item");
+    }
   };
   document.getElementById("importItemsBtn").onclick = async () => {
     const fileInput = document.getElementById("importItemsFile");
     const file = fileInput.files && fileInput.files[0];
     if (!file) return showToast("Select a .txt file first!");
-    const text = await file.text();
-    const defaultGroupId = Number(document.getElementById("itemGroup").value) || null;
-    const res = await api("/api/items/import", {
-      method: "POST",
-      body: JSON.stringify({ text, default_group_id: defaultGroupId }),
-    });
-    fileInput.value = "";
-    await bootstrap();
-    const errNote = res.errors && res.errors.length ? ` (${res.errors.length} skipped)` : "";
-    showToast(`Imported: ${res.inserted} added, ${res.updated} updated${errNote}`);
+    try {
+      const text = await file.text();
+      const defaultGroupId = Number(document.getElementById("itemGroup").value) || null;
+      const res = await api("/api/items/import", {
+        method: "POST",
+        body: JSON.stringify({ text, default_group_id: defaultGroupId }),
+      });
+      fileInput.value = "";
+      await bootstrap();
+      const errNote = res.errors && res.errors.length ? ` (${res.errors.length} skipped)` : "";
+      showToast(`Imported: ${res.inserted} added, ${res.updated} updated${errNote}`);
+    } catch (err) {
+      showToast(err.message || "Import failed");
+    }
   };
 
   document.getElementById("repDailyBtn").onclick = () => setReportRange("daily");
+  document.getElementById("repYesterdayBtn").onclick = () => setReportRange("yesterday");
+  document.getElementById("repDayBeforeBtn").onclick = () => setReportRange("daybefore");
   document.getElementById("repWeeklyBtn").onclick = () => setReportRange("weekly");
   document.getElementById("repMonthlyBtn").onclick = () => setReportRange("monthly");
   document.getElementById("repCategory").addEventListener("change", loadSalesReport);
@@ -1026,6 +1332,21 @@ function wireEvents() {
     printReceiptDirect("SALES STATEMENT", lines.join("\n"));
   };
 
+  document.getElementById("printZReportFromSalesBtn").onclick = () =>
+    printZReportOnly(document.getElementById("repTo").value || state.businessDate || localDateStr(), true);
+  document.getElementById("closeTodayBtn").onclick = () => {
+    document.getElementById("closeDateInput").value = offsetDateStr(0);
+    loadDailyClose();
+  };
+  document.getElementById("closeYesterdayBtn").onclick = () => {
+    document.getElementById("closeDateInput").value = offsetDateStr(1);
+    loadDailyClose();
+  };
+  document.getElementById("closeDayBeforeBtn").onclick = () => {
+    document.getElementById("closeDateInput").value = offsetDateStr(2);
+    loadDailyClose();
+  };
+  document.getElementById("printZReportOnlyBtn").onclick = () => printZReportOnly();
   document.getElementById("refreshCloseBtn").onclick = loadDailyClose;
   document.getElementById("closeDateInput").addEventListener("change", loadDailyClose);
   document.getElementById("confirmCloseDayBtn").onclick = confirmCloseDay;
@@ -1059,63 +1380,107 @@ function wireEvents() {
   document.getElementById("testPrinterBtn").onclick = async () => {
     const printer = document.getElementById("compPrinter").value;
     if (printer === "__BROWSER__") return showToast("Browser Print mode selected — pick Auto or a thermal printer to test raw print!");
-    await api("/api/print/raw", {
-      method: "POST",
-      body: JSON.stringify({
-        printer_name: printer,
-        text: `${state.company.name || "Udupi Gardenia"}\n----------------------------------------\nTEST PRINT OK\nAuto-cut check\n----------------------------------------`,
-      }),
+    try {
+      await api("/api/print/raw", {
+        method: "POST",
+        body: JSON.stringify({
+          printer_name: printer,
+          text: `${state.company.name || "Udupi Gardenia"}\n----------------------------------------\nTEST PRINT OK\nAuto-cut check\n----------------------------------------`,
+        }),
+      });
+      showToast("Test receipt sent to thermal printer");
+    } catch (err) {
+      showToast(err.message || "Test print failed");
+    }
+  };
+
+  [
+    "compName", "compTagline", "compAddress", "compPhone", "compGstin", "compFooter",
+    "compBillTitle", "compFontFamily", "compFontSize", "compLineHeight", "compPrintBold",
+    "compPaperWidth", "compBillCols", "compDividerChar", "compFeedLines", "compMarginX",
+    "compMarginTop", "compShowTagline", "compShowAddress", "compShowPhone", "compShowGstin",
+    "compShowTableWaiter", "compShowRoundOff", "compShowQrOnBill", "compHighlightTotal",
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+      if (id === "compPaperWidth") {
+        const colsEl = document.getElementById("compBillCols");
+        if (el.value === "58mm" && Number(colsEl.value) === 40) colsEl.value = 32;
+        if (el.value === "80mm" && Number(colsEl.value) === 32) colsEl.value = 40;
+      }
+      renderLiveBillPreview();
     });
-    showToast("Test receipt sent to thermal printer");
+  });
+
+  document.getElementById("resetBillCustomBtn").onclick = () => {
+    document.getElementById("compBillTitle").value = "";
+    document.getElementById("compFontFamily").value = "Consolas";
+    document.getElementById("compFontSize").value = 11;
+    document.getElementById("compLineHeight").value = 1.2;
+    document.getElementById("compPrintBold").value = "0";
+    document.getElementById("compPaperWidth").value = "80mm";
+    document.getElementById("compBillCols").value = 40;
+    document.getElementById("compDividerChar").value = "-";
+    document.getElementById("compFeedLines").value = 3;
+    document.getElementById("compMarginX").value = 2;
+    document.getElementById("compMarginTop").value = 1;
+    ["compShowTagline", "compShowAddress", "compShowPhone", "compShowGstin",
+      "compShowTableWaiter", "compShowRoundOff", "compShowQrOnBill", "compHighlightTotal"].forEach((cid) => {
+      document.getElementById(cid).checked = true;
+    });
+    renderLiveBillPreview();
+    showToast("Defaults restored — click SAVE to apply");
   };
 
   document.getElementById("companyForm").onsubmit = async (e) => {
     e.preventDefault();
-    await api("/api/company", {
-      method: "PUT",
-      body: JSON.stringify({
-        name: document.getElementById("compName").value,
-        tagline: document.getElementById("compTagline").value,
-        address: document.getElementById("compAddress").value,
-        phone: document.getElementById("compPhone").value,
-        gstin: document.getElementById("compGstin").value,
-        receipt_footer: document.getElementById("compFooter").value,
-        thermal_printer: document.getElementById("compPrinter").value,
-        print_paper_width: document.getElementById("compPaperWidth").value,
-        print_font_size: Number(document.getElementById("compFontSize").value || 11),
-        print_feed_lines: Number(document.getElementById("compFeedLines").value || 0),
-        print_bold: Number(document.getElementById("compPrintBold").value || 0),
-        payment_qr: state.pendingQr || "",
-      }),
-    });
-    await bootstrap();
-    showToast("PROFILE SAVED");
+    try {
+      await api("/api/company", {
+        method: "PUT",
+        body: JSON.stringify(readBillFormConfig()),
+      });
+      await bootstrap();
+      showToast("PROFILE & BILL SETTINGS SAVED");
+    } catch (err) {
+      showToast(err.message || "Failed to save profile");
+    }
   };
 
   document.getElementById("waiterForm").onsubmit = async (e) => {
     e.preventDefault();
-    await api("/api/waiters", {
-      method: "POST",
-      body: JSON.stringify({
-        code: document.getElementById("newWaiterCode").value,
-        name: document.getElementById("newWaiterName").value,
-      }),
-    });
-    e.target.reset();
-    await bootstrap();
+    try {
+      await api("/api/waiters", {
+        method: "POST",
+        body: JSON.stringify({
+          code: document.getElementById("newWaiterCode").value,
+          name: document.getElementById("newWaiterName").value,
+        }),
+      });
+      e.target.reset();
+      await bootstrap();
+      showToast("WAITER ADDED");
+    } catch (err) {
+      showToast(err.message || "Failed to add waiter");
+    }
   };
 
   document.getElementById("tableForm").onsubmit = async (e) => {
     e.preventDefault();
-    await api("/api/tables", {
-      method: "POST",
-      body: JSON.stringify({
-        table_no: document.getElementById("newTableNo").value,
-        section: document.getElementById("newTableSection").value,
-      }),
-    });
-    e.target.reset();
-    await bootstrap();
+    try {
+      await api("/api/tables", {
+        method: "POST",
+        body: JSON.stringify({
+          table_no: document.getElementById("newTableNo").value,
+          section: document.getElementById("newTableSection").value,
+        }),
+      });
+      e.target.reset();
+      await bootstrap();
+      showToast("TABLE ADDED");
+    } catch (err) {
+      showToast(err.message || "Failed to add table");
+    }
   };
 
   document.getElementById("userForm").onsubmit = async (e) => {
@@ -1204,9 +1569,26 @@ function wireEvents() {
     if (e.key === "F4") { e.preventDefault(); switchView("reports"); }
     if (e.key === "F5") { e.preventDefault(); switchView("setup"); }
     if (e.key === "F6") { e.preventDefault(); switchView("close"); }
-    if (e.key === "F8") { e.preventDefault(); printKot(); }
-    if (e.key === "F9") { e.preventDefault(); saveBill(false); }
+    if (e.key === "F8") {
+      const pwdModal = document.getElementById("changePwdModal");
+      if (pwdModal && !pwdModal.classList.contains("hidden")) return;
+      if (!document.getElementById("view-pos").classList.contains("active")) return;
+      e.preventDefault();
+      printKot();
+    }
+    if (e.key === "F9") {
+      const pwdModal = document.getElementById("changePwdModal");
+      if (pwdModal && !pwdModal.classList.contains("hidden")) return;
+      if (!document.getElementById("view-pos").classList.contains("active")) return;
+      e.preventDefault();
+      saveBill(false);
+    }
     if (e.key === "+" || e.code === "NumpadAdd") {
+      const pwdModal = document.getElementById("changePwdModal");
+      if (pwdModal && !pwdModal.classList.contains("hidden")) return;
+      const modal = document.getElementById("receiptModal");
+      const posActive = document.getElementById("view-pos").classList.contains("active");
+      if (!posActive && modal.classList.contains("hidden")) return;
       e.preventDefault();
       printCurrentOrLastBill();
     }
@@ -1228,15 +1610,68 @@ function wireEvents() {
   });
 }
 
+function initSplitResizers() {
+  document.querySelectorAll(".split-resizer").forEach((resizer) => {
+    const cssVar = resizer.dataset.var;
+    const defVal = resizer.dataset.default || "340px";
+    const storageKey = `udupi_split_${cssVar}`;
+    const saved = localStorage.getItem(storageKey);
+    if (saved) document.documentElement.style.setProperty(cssVar, saved);
+
+    resizer.addEventListener("dblclick", () => {
+      document.documentElement.style.setProperty(cssVar, defVal);
+      localStorage.removeItem(storageKey);
+      showToast("Panel size reset");
+    });
+
+    resizer.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const parent = resizer.parentElement;
+      if (!parent) return;
+      resizer.classList.add("dragging");
+      resizer.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        const rect = parent.getBoundingClientRect();
+        const rightWidth = Math.round(rect.right - ev.clientX - 4);
+        const minW = 220;
+        const maxW = Math.max(minW, Math.round(rect.width - 280));
+        const clamped = Math.max(minW, Math.min(maxW, rightWidth));
+        document.documentElement.style.setProperty(cssVar, `${clamped}px`);
+      };
+      const onUp = (ev) => {
+        resizer.classList.remove("dragging");
+        try { resizer.releasePointerCapture(ev.pointerId); } catch (_) {}
+        resizer.removeEventListener("pointermove", onMove);
+        resizer.removeEventListener("pointerup", onUp);
+        resizer.removeEventListener("pointercancel", onUp);
+        const finalVal = document.documentElement.style.getPropertyValue(cssVar);
+        if (finalVal) localStorage.setItem(storageKey, finalVal);
+      };
+
+      resizer.addEventListener("pointermove", onMove);
+      resizer.addEventListener("pointerup", onUp);
+      resizer.addEventListener("pointercancel", onUp);
+    });
+  });
+}
+
 (async function init() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
   document.getElementById("billsFilterDate").value = today;
-  document.getElementById("repFrom").value = today.slice(0, 8) + "01";
+  document.getElementById("repFrom").value = today;
   document.getElementById("repTo").value = today;
   document.getElementById("closeDateInput").value = today;
   updateClock();
+  initSplitResizers();
   wireEvents();
   await bootstrap();
+  if (state.businessDate) {
+    document.getElementById("billsFilterDate").value = state.businessDate;
+    document.getElementById("repFrom").value = state.businessDate;
+    document.getElementById("repTo").value = state.businessDate;
+    document.getElementById("closeDateInput").value = state.businessDate;
+  }
   renderCart();
   const qtyEl = document.getElementById("entryQty");
   qtyEl.focus();

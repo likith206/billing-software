@@ -4,87 +4,96 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login — Udupi Gardenia POS</title>
-  <link rel="stylesheet" href="/styles.css?v=bw16" />
+  <link rel="stylesheet" href="/styles.css?v=rbgy1" />
   <style>
     .login-wrap {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background: #000000;
+      background: var(--surface-1);
     }
     .login-center {
       flex: 1;
       display: grid;
       place-items: center;
-      padding: 20px;
+      padding: var(--space-14);
     }
     .login-card {
       width: 440px;
       max-width: 95vw;
-      background: #000000;
-      border: 2px solid #ffffff;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-5);
     }
     .login-hotel {
-      padding: 14px 16px;
-      border-bottom: 1px solid #ffffff;
+      padding: var(--space-14);
+      background: var(--surface-3);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-7);
       text-align: center;
     }
     .login-hotel h1 {
-      margin: 0 0 4px 0;
+      margin: 0 0 var(--space-3) 0;
       font-size: 20px;
-      color: #facc15;
-      letter-spacing: 1px;
+      color: var(--c-yellow);
+      letter-spacing: -0.01em;
     }
     .login-hotel p {
       margin: 0;
-      font-size: 12px;
-      color: #ffffff;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
     }
     .login-body {
-      padding: 18px 16px;
+      padding: var(--space-14);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: var(--space-9);
     }
     .login-body label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #22c55e;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
     }
     .pwd-row {
       display: flex;
-      gap: 6px;
+      gap: var(--space-5);
     }
     .pwd-row .dos-input {
       flex: 1;
     }
     .login-status {
-      padding: 8px;
-      font-size: 12px;
-      font-weight: 700;
+      padding: var(--space-7) var(--space-9);
+      font-size: var(--text-sm);
+      font-weight: 600;
       text-align: center;
-      border: 1px solid #22c55e;
-      color: #22c55e;
+      border-radius: var(--radius-md);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: var(--c-green);
     }
     .login-status.locked {
-      background: #b91c1c;
-      border-color: #ef4444;
-      color: #ffffff;
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--c-red);
+      color: var(--c-red);
     }
     .login-err {
-      color: #ef4444;
-      font-weight: 700;
-      font-size: 12px;
+      color: var(--c-red);
+      font-weight: 600;
+      font-size: var(--text-sm);
       min-height: 16px;
     }
     .login-footer {
-      padding: 8px 14px;
-      border-top: 1px solid #ffffff;
+      padding: var(--space-9) var(--space-13);
+      background: var(--surface-1);
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
-      color: #ffffff;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
     }
   </style>
 </head>
@@ -139,14 +148,14 @@
         </form>
 
         <div class="login-footer">
-          <span>BUSINESS DAY OPENS: 05:00 AM</span>
+          <span>CONTINUOUS BILLING READY</span>
           <span>TARGET RBS SERIES</span>
         </div>
       </div>
     </main>
 
     <footer class="dos-fkeybar">
-      <span style="color:#ffffff;font-size:12px;font-weight:700;">ENTER OPERATOR CREDENTIALS TO ACCESS BILLING</span>
+      <span style="color:var(--text-secondary);font-size:var(--text-sm);font-weight:600;">ENTER OPERATOR CREDENTIALS TO ACCESS BILLING</span>
     </footer>
   </div>
 
@@ -199,7 +208,7 @@
       }
       const box = document.getElementById("dayStatusBox");
       if (data.is_day_closed) {
-        const unlockAt = (data.closed_info && data.closed_info.unlock_at) ? data.closed_info.unlock_at : "05:00 AM";
+        const unlockAt = (data.closed_info && data.closed_info.unlock_at) ? data.closed_info.unlock_at : "4 hours after closing";
         box.textContent = `DAILY SALES CLOSED — BILLING LOCKED UNTIL ${unlockAt}`;
         box.classList.add("locked");
       } else {

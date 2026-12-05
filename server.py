@@ -368,7 +368,7 @@ def init_db() -> None:
 
                 CREATE TABLE IF NOT EXISTS bills (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    bill_no INTEGER NOT NULL UNIQUE,
+                    bill_no INTEGER NOT NULL,
                     bill_date TEXT NOT NULL,
                     bill_time TEXT NOT NULL,
                     order_type TEXT NOT NULL DEFAULT 'Dine-In',
@@ -383,6 +383,7 @@ def init_db() -> None:
                     total_amt REAL NOT NULL DEFAULT 0,
                     status TEXT NOT NULL DEFAULT 'PAID',
                     narration TEXT DEFAULT '',
+                    closure_id INTEGER DEFAULT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
 
@@ -413,7 +414,7 @@ def init_db() -> None:
 
                 CREATE TABLE IF NOT EXISTS daily_closures (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    close_date TEXT NOT NULL UNIQUE,
+                    close_date TEXT NOT NULL,
                     closed_at TEXT NOT NULL,
                     unlock_at TEXT NOT NULL DEFAULT '',
                     paid_bills INTEGER NOT NULL DEFAULT 0,
@@ -467,6 +468,26 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE company_profile ADD COLUMN print_feed_lines INTEGER NOT NULL DEFAULT 3")
             if "print_bold" not in comp_cols:
                 conn.execute("ALTER TABLE company_profile ADD COLUMN print_bold INTEGER NOT NULL DEFAULT 0")
+            bill_custom_cols = [
+                ("print_font_family", "TEXT NOT NULL DEFAULT 'Consolas'"),
+                ("print_line_height", "REAL NOT NULL DEFAULT 1.2"),
+                ("print_margin_x", "INTEGER NOT NULL DEFAULT 2"),
+                ("print_margin_top", "INTEGER NOT NULL DEFAULT 1"),
+                ("bill_columns", "INTEGER NOT NULL DEFAULT 40"),
+                ("bill_divider_char", "TEXT NOT NULL DEFAULT '-'"),
+                ("bill_title", "TEXT NOT NULL DEFAULT ''"),
+                ("show_tagline", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_address", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_phone", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_gstin", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_table_waiter", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_round_off", "INTEGER NOT NULL DEFAULT 1"),
+                ("show_qr_on_bill", "INTEGER NOT NULL DEFAULT 1"),
+                ("highlight_total", "INTEGER NOT NULL DEFAULT 1"),
+            ]
+            for col_name, col_def in bill_custom_cols:
+                if col_name not in comp_cols:
+                    conn.execute(f"ALTER TABLE company_profile ADD COLUMN {col_name} {col_def}")
 
             user_cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
             if "must_change_password" not in user_cols:
@@ -512,6 +533,108 @@ def init_db() -> None:
                 conn.execute(
                     "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
                     ("m002_flag_legacy_default_pwd", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                )
+
+            if not conn.execute(
+                "SELECT 1 FROM schema_migrations WHERE id = 'm003_per_day_bill_no'"
+            ).fetchone():
+                bill_cols = [r["name"] for r in conn.execute("PRAGMA table_info(bills)").fetchall()]
+                bills_sql = (
+                    conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='bills'").fetchone()[0]
+                    or ""
+                )
+                closures_sql = (
+                    conn.execute(
+                        "SELECT sql FROM sqlite_master WHERE type='table' AND name='daily_closures'"
+                    ).fetchone()[0]
+                    or ""
+                )
+                if "closure_id" not in bill_cols or "UNIQUE" in bills_sql.upper() or "UNIQUE" in closures_sql.upper():
+                    conn.execute("PRAGMA foreign_keys = OFF")
+                    try:
+                        with write_tx(conn):
+                            if "closure_id" not in bill_cols or "UNIQUE" in bills_sql.upper():
+                                has_closure_col = "closure_id" in bill_cols
+                                conn.execute(
+                                    """
+                                    CREATE TABLE bills_new (
+                                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                        bill_no INTEGER NOT NULL,
+                                        bill_date TEXT NOT NULL,
+                                        bill_time TEXT NOT NULL,
+                                        order_type TEXT NOT NULL DEFAULT 'Dine-In',
+                                        table_no TEXT DEFAULT '',
+                                        waiter_name TEXT DEFAULT '',
+                                        payment_mode TEXT NOT NULL DEFAULT 'Cash',
+                                        subtotal REAL NOT NULL DEFAULT 0,
+                                        discount_pct REAL NOT NULL DEFAULT 0,
+                                        discount_amt REAL NOT NULL DEFAULT 0,
+                                        tax_amt REAL NOT NULL DEFAULT 0,
+                                        round_off REAL NOT NULL DEFAULT 0,
+                                        total_amt REAL NOT NULL DEFAULT 0,
+                                        status TEXT NOT NULL DEFAULT 'PAID',
+                                        narration TEXT DEFAULT '',
+                                        closure_id INTEGER DEFAULT NULL,
+                                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                    )
+                                    """
+                                )
+                                sel_closure = "closure_id" if has_closure_col else "NULL"
+                                conn.execute(
+                                    f"""
+                                    INSERT INTO bills_new (
+                                        id, bill_no, bill_date, bill_time, order_type, table_no, waiter_name,
+                                        payment_mode, subtotal, discount_pct, discount_amt, tax_amt,
+                                        round_off, total_amt, status, narration, closure_id, created_at
+                                    )
+                                    SELECT
+                                        id, bill_no, bill_date, bill_time, order_type, table_no, waiter_name,
+                                        payment_mode, subtotal, discount_pct, discount_amt, tax_amt,
+                                        round_off, total_amt, status, narration, {sel_closure}, created_at
+                                    FROM bills
+                                    """
+                                )
+                                conn.execute("DROP TABLE bills")
+                                conn.execute("ALTER TABLE bills_new RENAME TO bills")
+                            if "UNIQUE" in closures_sql.upper():
+                                conn.execute(
+                                    """
+                                    CREATE TABLE daily_closures_new (
+                                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                        close_date TEXT NOT NULL,
+                                        closed_at TEXT NOT NULL,
+                                        unlock_at TEXT NOT NULL DEFAULT '',
+                                        paid_bills INTEGER NOT NULL DEFAULT 0,
+                                        refund_bills INTEGER NOT NULL DEFAULT 0,
+                                        gross_sales REAL NOT NULL DEFAULT 0,
+                                        refund_amt REAL NOT NULL DEFAULT 0,
+                                        net_sales REAL NOT NULL DEFAULT 0,
+                                        payment_json TEXT NOT NULL DEFAULT '[]',
+                                        category_json TEXT NOT NULL DEFAULT '[]',
+                                        notes TEXT DEFAULT ''
+                                    )
+                                    """
+                                )
+                                conn.execute(
+                                    """
+                                    INSERT INTO daily_closures_new (
+                                        id, close_date, closed_at, unlock_at, paid_bills, refund_bills,
+                                        gross_sales, refund_amt, net_sales, payment_json, category_json, notes
+                                    )
+                                    SELECT
+                                        id, close_date, closed_at, unlock_at, paid_bills, refund_bills,
+                                        gross_sales, refund_amt, net_sales, payment_json, category_json, notes
+                                    FROM daily_closures
+                                    """
+                                )
+                                conn.execute("DROP TABLE daily_closures")
+                                conn.execute("ALTER TABLE daily_closures_new RENAME TO daily_closures")
+                    finally:
+                        conn.execute("PRAGMA foreign_keys = ON")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_bills_date_no ON bills(bill_date, bill_no)")
+                conn.execute(
+                    "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+                    ("m003_per_day_bill_no", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
                 )
 
             if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
@@ -651,15 +774,11 @@ def verify_password(password: str, stored_hash: str) -> tuple[bool, bool]:
 
 def get_business_date(dt: datetime | None = None) -> str:
     now = dt or datetime.now()
-    if now.hour < 5:
-        return (now - timedelta(days=1)).strftime("%Y-%m-%d")
     return now.strftime("%Y-%m-%d")
 
 
 def get_unlock_at(dt: datetime | None = None) -> str:
-    now = dt or datetime.now()
-    unlock = now + timedelta(hours=4)
-    return unlock.strftime("%Y-%m-%d %H:%M:%S")
+    return ""
 
 
 def list_windows_printers() -> list[str]:
@@ -761,13 +880,56 @@ def auto_select_thermal_printer() -> str:
     return physical[0]
 
 
+def _build_escpos_payload(
+    text: str,
+    *,
+    paper_width: str = "80mm",
+    font_size: int = 11,
+    feed_lines: int = 3,
+    bold: bool = False,
+    highlight_total: bool = True,
+) -> bytes:
+    """Build raw ESC/POS bytes for receipt text, print layout settings, and auto-cut."""
+    use_condensed = font_size <= 9 or (paper_width == "58mm" and font_size <= 12)
+    font_cmd = b"\x1bM\x01" if use_condensed else b"\x1bM\x00"
+    size_cmd = b"\x1d!\x11" if font_size >= 15 else (b"\x1d!\x01" if font_size >= 13 else b"\x1d!\x00")
+    bold_cmd = b"\x1bE\x01" if bold else b"\x1bE\x00"
+    feed_cmd = b"\n" * max(0, min(10, int(feed_lines)))
+    trimmed = text.rstrip("\r\n")
+    raw_lines = trimmed.splitlines()
+    if highlight_total and raw_lines:
+        chunks = []
+        for idx, line in enumerate(raw_lines):
+            encoded = line.encode("cp437", errors="replace")
+            suffix = b"\n" if idx < len(raw_lines) - 1 else b""
+            if line.lstrip().startswith(("NET TOTAL", "NET SALES")):
+                # Double-height bold without doubling character width avoids wrapping on thermal rolls
+                chunks.append(b"\x1bE\x01\x1d!\x01" + encoded + suffix + size_cmd + bold_cmd)
+            else:
+                chunks.append(encoded + suffix)
+        body_bytes = b"".join(chunks)
+    else:
+        body_bytes = trimmed.encode("cp437", errors="replace")
+    return (
+        b"\x1b@"
+        + font_cmd
+        + size_cmd
+        + bold_cmd
+        + body_bytes
+        + feed_cmd
+        + b"\x1dV\x42\x00"
+    )
+
+
 def raw_print_thermal(
     printer_name: str,
     text: str,
     *,
+    paper_width: str = "80mm",
     font_size: int = 11,
     feed_lines: int = 3,
     bold: bool = False,
+    highlight_total: bool = True,
 ) -> None:
     """Send raw ESC/POS receipt text and auto-cut command directly to a Windows thermal printer."""
     if os.name != "nt":
@@ -795,18 +957,13 @@ def raw_print_thermal(
             raise ValidationError(f"Failed to start print job on {printer_name}")
         try:
             winspool.StartPagePrinter(h_printer)
-            font_cmd = b"\x1bM\x01" if font_size <= 9 else b"\x1bM\x00"
-            size_cmd = b"\x1d!\x11" if font_size >= 15 else (b"\x1d!\x01" if font_size >= 13 else b"\x1d!\x00")
-            bold_cmd = b"\x1bE\x01" if bold else b"\x1bE\x00"
-            feed_cmd = b"\n" * max(0, min(10, int(feed_lines)))
-            payload = (
-                b"\x1b@"
-                + font_cmd
-                + size_cmd
-                + bold_cmd
-                + text.rstrip("\r\n").encode("cp437", errors="replace")
-                + feed_cmd
-                + b"\x1dV\x42\x00"
+            payload = _build_escpos_payload(
+                text,
+                paper_width=paper_width,
+                font_size=font_size,
+                feed_lines=feed_lines,
+                bold=bold,
+                highlight_total=highlight_total,
             )
             written = wintypes.DWORD(0)
             if not winspool.WritePrinter(h_printer, payload, len(payload), ctypes.byref(written)):
@@ -945,14 +1102,63 @@ def _import_items_from_text(
     return {"inserted": inserted, "updated": updated, "errors": errors[:20]}
 
 
+def _compute_open_day_summary(
+    conn: sqlite3.Connection, target_date: str, *, include_closed: bool = False
+) -> tuple[dict, list[dict], list[dict]]:
+    """Summarize bills, payment modes, and categories for target_date (open-only or full day)."""
+    closure_clause = "" if include_closed else " AND closure_id IS NULL"
+    b_closure_clause = "" if include_closed else " AND b.closure_id IS NULL"
+    summary = dict(
+        conn.execute(
+            f"""
+            SELECT
+                COUNT(CASE WHEN status = 'PAID' THEN 1 END) AS paid_bills,
+                COUNT(CASE WHEN status = 'REFUND' THEN 1 END) AS refund_bills,
+                COALESCE(SUM(CASE WHEN status = 'PAID' THEN total_amt ELSE 0 END), 0) AS gross_sales,
+                COALESCE(SUM(CASE WHEN status = 'REFUND' THEN total_amt ELSE 0 END), 0) AS refund_amt
+            FROM bills WHERE bill_date = ?{closure_clause}
+            """,
+            (target_date,),
+        ).fetchone()
+    )
+    gross_dec = money_round(Decimal(str(summary["gross_sales"])))
+    refund_dec = money_round(Decimal(str(summary["refund_amt"])))
+    summary["gross_sales"] = float(gross_dec)
+    summary["refund_amt"] = float(refund_dec)
+    summary["net_sales"] = float(money_round(gross_dec - refund_dec))
+
+    by_payment = rows_to_dicts(
+        conn.execute(
+            f"""
+            SELECT payment_mode, COUNT(*) AS count, COALESCE(SUM(total_amt), 0) AS total
+            FROM bills WHERE status = 'PAID' AND bill_date = ?{closure_clause}
+            GROUP BY payment_mode
+            """,
+            (target_date,),
+        ).fetchall()
+    )
+    by_category = rows_to_dicts(
+        conn.execute(
+            f"""
+            SELECT
+                COALESCE(g.name, 'Uncategorized') AS category,
+                SUM(bi.qty) AS qty,
+                COALESCE(SUM(bi.line_total), 0) AS amount
+            FROM bill_items bi
+            JOIN bills b ON b.id = bi.bill_id
+            LEFT JOIN items i ON i.id = bi.item_id
+            LEFT JOIN item_groups g ON g.id = i.group_id
+            WHERE b.status = 'PAID' AND b.bill_date = ?{b_closure_clause}
+            GROUP BY category
+            ORDER BY amount DESC
+            """,
+            (target_date,),
+        ).fetchall()
+    )
+    return summary, by_payment, by_category
+
+
 def get_active_lock(conn: sqlite3.Connection) -> dict | None:
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    row = conn.execute("SELECT * FROM daily_closures ORDER BY id DESC LIMIT 1").fetchone()
-    if not row:
-        return None
-    unlock_at = row["unlock_at"] or ""
-    if unlock_at and now_str < unlock_at:
-        return dict(row)
     return None
 
 
@@ -984,7 +1190,21 @@ class POSHandler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    def _drain_request_body(self) -> None:
+        if getattr(self, "_body_read", False):
+            return
+        self._body_read = True
+        raw_len = (self.headers.get("Content-Length") or "").strip()
+        if raw_len.isdigit():
+            length = int(raw_len)
+            if 0 < length <= 65536:
+                try:
+                    self.rfile.read(length)
+                except OSError:
+                    pass
+
     def _send_json(self, data, status: int = 200) -> None:
+        self._drain_request_body()
         self._is_api = True
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
@@ -1000,6 +1220,7 @@ class POSHandler(SimpleHTTPRequestHandler):
         length = int(raw_len)
         if length < 0 or length > 5 * 1024 * 1024:
             raise ValidationError("Payload too large")
+        self._body_read = True
         if length == 0:
             return {}
         raw = self.rfile.read(length)
@@ -1198,8 +1419,14 @@ class POSHandler(SimpleHTTPRequestHandler):
                 payment_modes = rows_to_dicts(
                     conn.execute("SELECT * FROM payment_modes WHERE active = 1 ORDER BY id").fetchall()
                 )
-                next_bill = (conn.execute("SELECT COALESCE(MAX(bill_no), 0) FROM bills").fetchone()[0] or 0) + 1
                 today_str = get_business_date()
+                next_bill = (
+                    conn.execute(
+                        "SELECT COALESCE(MAX(bill_no), 0) FROM bills WHERE bill_date = ? AND closure_id IS NULL",
+                        (today_str,),
+                    ).fetchone()[0]
+                    or 0
+                ) + 1
                 today_summary = dict(
                     conn.execute(
                         """
@@ -1208,7 +1435,7 @@ class POSHandler(SimpleHTTPRequestHandler):
                             COUNT(CASE WHEN status = 'REFUND' THEN 1 END) AS refund_bills,
                             COALESCE(SUM(CASE WHEN status = 'PAID' THEN total_amt ELSE 0 END), 0) AS gross_sales,
                             COALESCE(SUM(CASE WHEN status = 'REFUND' THEN total_amt ELSE 0 END), 0) AS refund_amt
-                        FROM bills WHERE bill_date = ?
+                        FROM bills WHERE bill_date = ? AND closure_id IS NULL
                         """,
                         (today_str,),
                     ).fetchone()
@@ -1261,13 +1488,13 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if bill_date:
                     bills = rows_to_dicts(
                         conn.execute(
-                            "SELECT * FROM bills WHERE bill_date = ? ORDER BY bill_no DESC",
+                            "SELECT * FROM bills WHERE bill_date = ? ORDER BY id DESC",
                             (bill_date,),
                         ).fetchall()
                     )
                 else:
                     bills = rows_to_dicts(
-                        conn.execute("SELECT * FROM bills ORDER BY bill_no DESC LIMIT 200").fetchall()
+                        conn.execute("SELECT * FROM bills ORDER BY id DESC LIMIT 200").fetchall()
                     )
             return self._send_json({"bills": bills})
 
@@ -1275,10 +1502,28 @@ class POSHandler(SimpleHTTPRequestHandler):
             bill_no_str = path.split("/")[-1]
             if not bill_no_str.isdigit():
                 return self._send_json({"error": "Invalid bill number"}, 400)
+            raw_id = qs.get("id", [None])[0]
+            raw_date = qs.get("date", [None])[0]
+            try:
+                bill_id = parse_int(raw_id, "id", min_val=1) if raw_id else None
+                bill_date = parse_date_str(raw_date, "date") if raw_date else None
+            except ValidationError as e:
+                return self._send_json({"error": str(e)}, 400)
             with open_conn() as conn:
                 if not self._require_auth(conn, roles=VALID_ROLES):
                     return
-                bill = conn.execute("SELECT * FROM bills WHERE bill_no = ?", (int(bill_no_str),)).fetchone()
+                if bill_id is not None:
+                    bill = conn.execute("SELECT * FROM bills WHERE id = ?", (bill_id,)).fetchone()
+                elif bill_date is not None:
+                    bill = conn.execute(
+                        "SELECT * FROM bills WHERE bill_no = ? AND bill_date = ? ORDER BY id DESC LIMIT 1",
+                        (int(bill_no_str), bill_date),
+                    ).fetchone()
+                else:
+                    bill = conn.execute(
+                        "SELECT * FROM bills WHERE bill_no = ? ORDER BY id DESC LIMIT 1",
+                        (int(bill_no_str),),
+                    ).fetchone()
                 if not bill:
                     return self._send_json({"error": "Bill not found"}, 404)
                 items = rows_to_dicts(
@@ -1410,58 +1655,31 @@ class POSHandler(SimpleHTTPRequestHandler):
             with open_conn() as conn:
                 if not self._require_auth(conn, roles={"admin"}):
                     return
-                summary = dict(
-                    conn.execute(
-                        """
-                        SELECT
-                            COUNT(CASE WHEN status = 'PAID' THEN 1 END) AS paid_bills,
-                            COUNT(CASE WHEN status = 'REFUND' THEN 1 END) AS refund_bills,
-                            COALESCE(SUM(CASE WHEN status = 'PAID' THEN total_amt ELSE 0 END), 0) AS gross_sales,
-                            COALESCE(SUM(CASE WHEN status = 'REFUND' THEN total_amt ELSE 0 END), 0) AS refund_amt
-                        FROM bills WHERE bill_date = ?
-                        """,
-                        (target_date,),
-                    ).fetchone()
+                active_lock = get_active_lock(conn)
+                summary, by_payment, by_category = _compute_open_day_summary(conn, target_date)
+                full_summary, full_by_payment, full_by_category = _compute_open_day_summary(
+                    conn, target_date, include_closed=True
                 )
-                gross_dec = money_round(Decimal(str(summary["gross_sales"])))
-                refund_dec = money_round(Decimal(str(summary["refund_amt"])))
-                summary["gross_sales"] = float(gross_dec)
-                summary["refund_amt"] = float(refund_dec)
-                summary["net_sales"] = float(money_round(gross_dec - refund_dec))
-
-                by_payment = rows_to_dicts(
+                has_open = (
                     conn.execute(
-                        """
-                        SELECT payment_mode, COUNT(*) AS count, COALESCE(SUM(total_amt), 0) AS total
-                        FROM bills WHERE status = 'PAID' AND bill_date = ?
-                        GROUP BY payment_mode
-                        """,
+                        "SELECT COUNT(*) FROM bills WHERE bill_date = ? AND closure_id IS NULL",
                         (target_date,),
-                    ).fetchall()
+                    ).fetchone()[0]
+                    > 0
                 )
-                by_category = rows_to_dicts(
-                    conn.execute(
-                        """
-                        SELECT
-                            COALESCE(g.name, 'Uncategorized') AS category,
-                            SUM(bi.qty) AS qty,
-                            COALESCE(SUM(bi.line_total), 0) AS amount
-                        FROM bill_items bi
-                        JOIN bills b ON b.id = bi.bill_id
-                        LEFT JOIN items i ON i.id = bi.item_id
-                        LEFT JOIN item_groups g ON g.id = i.group_id
-                        WHERE b.status = 'PAID' AND b.bill_date = ?
-                        GROUP BY category
-                        ORDER BY amount DESC
-                        """,
-                        (target_date,),
-                    ).fetchall()
-                )
-                existing = conn.execute(
-                    "SELECT * FROM daily_closures WHERE close_date = ?", (target_date,)
+                latest_for_date = conn.execute(
+                    "SELECT * FROM daily_closures WHERE close_date = ? ORDER BY id DESC LIMIT 1",
+                    (target_date,),
                 ).fetchone()
+
+                closure_view = None
+                if target_date < get_business_date():
+                    summary, by_payment, by_category = full_summary, full_by_payment, full_by_category
+                    if not has_open and latest_for_date:
+                        closure_view = dict(latest_for_date)
+
                 history = rows_to_dicts(
-                    conn.execute("SELECT * FROM daily_closures ORDER BY close_date DESC LIMIT 30").fetchall()
+                    conn.execute("SELECT * FROM daily_closures ORDER BY id DESC LIMIT 30").fetchall()
                 )
             return self._send_json(
                 {
@@ -1469,7 +1687,14 @@ class POSHandler(SimpleHTTPRequestHandler):
                     "summary": summary,
                     "by_payment": by_payment,
                     "by_category": by_category,
-                    "closure": dict(existing) if existing else None,
+                    "full_day": {
+                        "summary": full_summary,
+                        "by_payment": full_by_payment,
+                        "by_category": full_by_category,
+                    },
+                    "closure": closure_view,
+                    "is_locked": bool(active_lock),
+                    "lock_unlock_at": active_lock["unlock_at"] if active_lock else None,
                     "history": history,
                 }
             )
@@ -1743,7 +1968,13 @@ class POSHandler(SimpleHTTPRequestHandler):
                         )
 
                     totals = calculate_bill_totals(resolved_lines, discount_pct)
-                    next_bill_no = (conn.execute("SELECT COALESCE(MAX(bill_no), 0) FROM bills").fetchone()[0] or 0) + 1
+                    next_bill_no = (
+                        conn.execute(
+                            "SELECT COALESCE(MAX(bill_no), 0) FROM bills WHERE bill_date = ? AND closure_id IS NULL",
+                            (bill_date,),
+                        ).fetchone()[0]
+                        or 0
+                    ) + 1
 
                     cur = conn.execute(
                         """
@@ -1812,24 +2043,28 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if not self._require_auth(conn, roles=VALID_ROLES, require_csrf=True):
                     return
                 row = conn.execute(
-                    "SELECT thermal_printer, print_font_size, print_feed_lines, print_bold FROM company_profile WHERE id = 1"
+                    "SELECT thermal_printer, print_paper_width, print_font_size, print_feed_lines, print_bold, highlight_total FROM company_profile WHERE id = 1"
                 ).fetchone()
                 configured = override_printer or (row["thermal_printer"] if row else "")
                 if configured == "__BROWSER__":
                     return self._send_json({"error": "Browser print mode is selected"}, 400)
                 printer_name = configured or auto_select_thermal_printer()
+                paper_width = (row["print_paper_width"] if row and row["print_paper_width"] else "80mm")
                 font_size = int(row["print_font_size"]) if row and row["print_font_size"] is not None else 11
                 feed_lines = int(row["print_feed_lines"]) if row and row["print_feed_lines"] is not None else 3
                 bold = bool(row["print_bold"]) if row else False
+                highlight_total = bool(row["highlight_total"]) if (row and row["highlight_total"] is not None) else True
             if not printer_name:
                 return self._send_json({"error": "No physical thermal printer detected"}, 404)
             try:
                 raw_print_thermal(
                     printer_name,
                     text,
+                    paper_width=paper_width,
                     font_size=font_size,
                     feed_lines=feed_lines,
                     bold=bold,
+                    highlight_total=highlight_total,
                 )
             except ValidationError as e:
                 return self._send_json({"error": str(e)}, 400)
@@ -1927,59 +2162,9 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if not self._require_auth(conn, roles={"admin"}, require_csrf=True):
                     return
                 with write_tx(conn):
-                    if conn.execute(
-                        "SELECT 1 FROM daily_closures WHERE close_date = ?", (target_date,)
-                    ).fetchone():
-                        return self._send_json(
-                            {"error": f"Daily sales for {target_date} are already closed."},
-                            409,
-                        )
-                    summary = dict(
-                        conn.execute(
-                            """
-                            SELECT
-                                COUNT(CASE WHEN status = 'PAID' THEN 1 END) AS paid_bills,
-                                COUNT(CASE WHEN status = 'REFUND' THEN 1 END) AS refund_bills,
-                                COALESCE(SUM(CASE WHEN status = 'PAID' THEN total_amt ELSE 0 END), 0) AS gross_sales,
-                                COALESCE(SUM(CASE WHEN status = 'REFUND' THEN total_amt ELSE 0 END), 0) AS refund_amt
-                            FROM bills WHERE bill_date = ?
-                            """,
-                            (target_date,),
-                        ).fetchone()
-                    )
-                    gross_dec = money_round(Decimal(str(summary["gross_sales"])))
-                    refund_dec = money_round(Decimal(str(summary["refund_amt"])))
-                    net_dec = money_round(gross_dec - refund_dec)
+                    summary, by_payment, by_category = _compute_open_day_summary(conn, target_date)
 
-                    by_payment = rows_to_dicts(
-                        conn.execute(
-                            """
-                            SELECT payment_mode, COUNT(*) AS count, COALESCE(SUM(total_amt), 0) AS total
-                            FROM bills WHERE status = 'PAID' AND bill_date = ?
-                            GROUP BY payment_mode
-                            """,
-                            (target_date,),
-                        ).fetchall()
-                    )
-                    by_category = rows_to_dicts(
-                        conn.execute(
-                            """
-                            SELECT
-                                COALESCE(g.name, 'Uncategorized') AS category,
-                                SUM(bi.qty) AS qty,
-                                COALESCE(SUM(bi.line_total), 0) AS amount
-                            FROM bill_items bi
-                            JOIN bills b ON b.id = bi.bill_id
-                            LEFT JOIN items i ON i.id = bi.item_id
-                            LEFT JOIN item_groups g ON g.id = i.group_id
-                            WHERE b.status = 'PAID' AND b.bill_date = ?
-                            GROUP BY category
-                            ORDER BY amount DESC
-                            """,
-                            (target_date,),
-                        ).fetchall()
-                    )
-                    conn.execute(
+                    c_cur = conn.execute(
                         """
                         INSERT INTO daily_closures (
                             close_date, closed_at, unlock_at, paid_bills, refund_bills,
@@ -1992,16 +2177,21 @@ class POSHandler(SimpleHTTPRequestHandler):
                             unlock_at,
                             summary["paid_bills"],
                             summary["refund_bills"],
-                            float(gross_dec),
-                            float(refund_dec),
-                            float(net_dec),
+                            summary["gross_sales"],
+                            summary["refund_amt"],
+                            summary["net_sales"],
                             json.dumps(by_payment),
                             json.dumps(by_category),
                             notes,
                         ),
                     )
+                    closure_id = c_cur.lastrowid
+                    conn.execute(
+                        "UPDATE bills SET closure_id = ? WHERE bill_date = ? AND closure_id IS NULL",
+                        (closure_id, target_date),
+                    )
                     closure = dict(
-                        conn.execute("SELECT * FROM daily_closures WHERE close_date = ?", (target_date,)).fetchone()
+                        conn.execute("SELECT * FROM daily_closures WHERE id = ?", (closure_id,)).fetchone()
                     )
             backup_database(f"daily_close_{target_date}")
             return self._send_json({"closure": closure}, 201)
@@ -2164,13 +2354,50 @@ class POSHandler(SimpleHTTPRequestHandler):
                 )
                 if print_paper_width not in ("80mm", "58mm"):
                     raise ValidationError("print_paper_width must be 80mm or 58mm")
+                print_font_family = parse_str(
+                    data.get("print_font_family", "Consolas") or "Consolas", "print_font_family", max_len=40
+                )
+                if print_font_family not in ("Consolas", "Courier New", "Lucida Console", "monospace", "Segoe UI", "Arial"):
+                    raise ValidationError("Invalid print_font_family")
                 print_font_size = parse_int(
-                    data.get("print_font_size", 11), "print_font_size", min_val=8, max_val=16, default=11
+                    data.get("print_font_size", 11), "print_font_size", min_val=8, max_val=18, default=11
+                )
+                print_line_height = float(
+                    parse_decimal(
+                        data.get("print_line_height", "1.2"),
+                        "print_line_height",
+                        min_val=Decimal("1.0"),
+                        max_val=Decimal("2.0"),
+                        default=Decimal("1.2"),
+                    )
+                )
+                print_margin_x = parse_int(
+                    data.get("print_margin_x", 2), "print_margin_x", min_val=0, max_val=10, default=2
+                )
+                print_margin_top = parse_int(
+                    data.get("print_margin_top", 1), "print_margin_top", min_val=0, max_val=15, default=1
                 )
                 print_feed_lines = parse_int(
                     data.get("print_feed_lines", 3), "print_feed_lines", min_val=0, max_val=10, default=3
                 )
+                bill_columns = parse_int(
+                    data.get("bill_columns", 40), "bill_columns", min_val=30, max_val=50, default=40
+                )
+                bill_divider_char = parse_str(
+                    data.get("bill_divider_char", "-") or "-", "bill_divider_char", max_len=2
+                )
+                if bill_divider_char not in ("-", "=", "*", "."):
+                    raise ValidationError("bill_divider_char must be one of -, =, *, .")
+                bill_title = parse_str(data.get("bill_title", ""), "bill_title", max_len=48)
                 print_bold = 1 if data.get("print_bold") else 0
+                show_tagline = 1 if data.get("show_tagline", 1) else 0
+                show_address = 1 if data.get("show_address", 1) else 0
+                show_phone = 1 if data.get("show_phone", 1) else 0
+                show_gstin = 1 if data.get("show_gstin", 1) else 0
+                show_table_waiter = 1 if data.get("show_table_waiter", 1) else 0
+                show_round_off = 1 if data.get("show_round_off", 1) else 0
+                show_qr_on_bill = 1 if data.get("show_qr_on_bill", 1) else 0
+                highlight_total = 1 if data.get("highlight_total", 1) else 0
                 payment_qr = data.get("payment_qr", "") or ""
                 if not isinstance(payment_qr, str):
                     raise ValidationError("Invalid QR image format")
@@ -2188,13 +2415,21 @@ class POSHandler(SimpleHTTPRequestHandler):
                         UPDATE company_profile
                         SET name = ?, tagline = ?, address = ?, phone = ?, gstin = ?, receipt_footer = ?,
                             payment_qr = ?, thermal_printer = ?, print_paper_width = ?,
-                            print_font_size = ?, print_feed_lines = ?, print_bold = ?
+                            print_font_family = ?, print_font_size = ?, print_line_height = ?,
+                            print_margin_x = ?, print_margin_top = ?, print_feed_lines = ?,
+                            bill_columns = ?, bill_divider_char = ?, bill_title = ?, print_bold = ?,
+                            show_tagline = ?, show_address = ?, show_phone = ?, show_gstin = ?,
+                            show_table_waiter = ?, show_round_off = ?, show_qr_on_bill = ?, highlight_total = ?
                         WHERE id = 1
                         """,
                         (
                             name, tagline, address, phone, gstin, receipt_footer,
                             payment_qr, thermal_printer, print_paper_width,
-                            print_font_size, print_feed_lines, print_bold,
+                            print_font_family, print_font_size, print_line_height,
+                            print_margin_x, print_margin_top, print_feed_lines,
+                            bill_columns, bill_divider_char, bill_title, print_bold,
+                            show_tagline, show_address, show_phone, show_gstin,
+                            show_table_waiter, show_round_off, show_qr_on_bill, highlight_total,
                         ),
                     )
             return self._send_json({"ok": True})
