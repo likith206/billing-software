@@ -722,11 +722,19 @@ html, body {
   padding: var(--space-9);
   overflow-x: auto;
 }
-#liveBillPreview {
+.live-bill-paper {
   margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
   background: #ffffff;
   color: #000000;
   border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+#liveBillPreview {
+  margin: 0;
+  background: #ffffff;
+  color: #000000;
   font-family: var(--print-font-family, var(--mono));
   font-size: var(--print-font-size, 11px);
   font-weight: var(--print-font-weight, 400);
@@ -814,6 +822,7 @@ html, body {
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    overflow: visible !important;
     width: 100% !important;
     max-width: var(--print-width, 72mm) !important;
     background: #fff !important;
@@ -848,14 +857,23 @@ html, body {
   #receiptQrBox {
     width: 100% !important;
     max-width: var(--print-width, 72mm) !important;
+    box-sizing: border-box !important;
     padding: 2mm var(--print-margin-x, 2mm) var(--print-feed-bottom, 0) !important;
     background: #fff !important;
     color: #000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
     page-break-inside: avoid;
   }
+  #receiptQrBox:not(.hidden) {
+    display: block !important;
+  }
   #receiptQrImg {
-    max-width: 110px !important;
-    max-height: 110px !important;
+    display: inline-block !important;
+    width: 34mm !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 45mm !important;
   }
 }
 

@@ -1,7 +1,9 @@
+import base64
 from contextlib import closing
 from datetime import datetime, timedelta
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -219,6 +221,7 @@ class POSComprehensiveTests(unittest.TestCase):
             feed_lines=3,
             bold=False,
             highlight_total=True,
+            qr_data_url="",
         ):
             captured.update(
                 {
@@ -229,14 +232,25 @@ class POSComprehensiveTests(unittest.TestCase):
                     "feed_lines": feed_lines,
                     "bold": bold,
                     "highlight_total": highlight_total,
+                    "qr_data_url": qr_data_url,
                 }
             )
+
+        from PIL import Image
+
+        qr_img = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+        for px in range(16, 48):
+            for py in range(16, 48):
+                qr_img.putpixel((px, py), (0, 0, 0, 255))
+        buf = io.BytesIO()
+        qr_img.save(buf, format="PNG")
+        sample_qr = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
         with patch.object(pos_server, "raw_print_thermal", side_effect=fake_raw):
             st_p, resp_p = self.request(
                 "POST",
                 "/api/print/raw",
-                {"text": "Bill #1\nNET TOTAL (Cash)       40.00"},
+                {"text": "Bill #1\nNET TOTAL (Cash)       40.00", "include_qr": True},
                 token=admin["token"],
                 csrf_token=admin["csrf_token"],
             )
@@ -247,6 +261,44 @@ class POSComprehensiveTests(unittest.TestCase):
             self.assertEqual(captured["feed_lines"], 2)
             self.assertTrue(captured["bold"])
             self.assertTrue(captured["highlight_total"])
+            self.assertEqual(captured["qr_data_url"], "")
+            self.assertFalse(resp_p["qr_printed"])
+
+            # Enable show_qr_on_bill and upload payment QR; include_qr=True must forward it, include_qr=False must omit it
+            self.request(
+                "PUT",
+                "/api/company",
+                {
+                    "name": "Udupi Gardenia",
+                    "thermal_printer": "POS-58-Test",
+                    "print_paper_width": "80mm",
+                    "show_qr_on_bill": 1,
+                    "payment_qr": sample_qr,
+                },
+                token=admin["token"],
+                csrf_token=admin["csrf_token"],
+            )
+            st_q1, resp_q1 = self.request(
+                "POST",
+                "/api/print/raw",
+                {"text": "Bill #2\nNET TOTAL (UPI)        40.00", "include_qr": True},
+                token=admin["token"],
+                csrf_token=admin["csrf_token"],
+            )
+            self.assertEqual(st_q1, 200, resp_q1)
+            self.assertTrue(resp_q1["qr_printed"])
+            self.assertEqual(captured["qr_data_url"], sample_qr)
+
+            st_q0, resp_q0 = self.request(
+                "POST",
+                "/api/print/raw",
+                {"text": "KOT #1", "include_qr": False},
+                token=admin["token"],
+                csrf_token=admin["csrf_token"],
+            )
+            self.assertEqual(st_q0, 200, resp_q0)
+            self.assertFalse(resp_q0["qr_printed"])
+            self.assertEqual(captured["qr_data_url"], "")
 
         esc_on = pos_server._build_escpos_payload(
             "Subtotal             40.00\nNET TOTAL (Cash)     40.00\nThank you",
@@ -255,9 +307,17 @@ class POSComprehensiveTests(unittest.TestCase):
             feed_lines=2,
             bold=False,
             highlight_total=True,
+            qr_data_url=sample_qr,
         )
         self.assertIn(b"\x1bE\x01\x1d!\x01NET TOTAL (Cash)     40.00\n\x1d!\x00\x1bE\x00", esc_on)
+        self.assertIn(b"SCAN TO PAY (UPI)", esc_on)
+        self.assertIn(b"\x1d\x76\x30\x00\x20\x00", esc_on)  # 80mm -> 256px (32 bytes/row)
         self.assertIn(b"\x1dV\x42\x00", esc_on)
+
+        esc_58 = pos_server._qr_data_url_to_escpos(sample_qr, paper_width="58mm")
+        self.assertIn(b"\x1d\x76\x30\x00\x19\x00", esc_58)  # 58mm -> 200px (25 bytes/row)
+        self.assertEqual(pos_server._qr_data_url_to_escpos("data:image/png;base64,notvalid!!!"), b"")
+
         esc_off = pos_server._build_escpos_payload(
             "Subtotal             40.00\nNET TOTAL (Cash)     40.00\nThank you",
             highlight_total=False,

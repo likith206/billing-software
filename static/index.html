@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TARGET RBS — Udupi Gardenia POS</title>
-  <link rel="stylesheet" href="/styles.css?v=rbgy2" />
+  <link rel="stylesheet" href="/styles.css?v=rbgy3" />
 </head>
 
 <body>
@@ -462,7 +462,14 @@
 
           <div class="ref-header" style="margin-top:16px;">LIVE SAMPLE BILL PREVIEW</div>
           <div class="live-bill-wrap">
-            <pre id="liveBillPreview"></pre>
+            <div class="live-bill-paper">
+              <pre id="liveBillPreview"></pre>
+              <div id="liveBillQrBox" class="hidden"
+                style="background:#ffffff;color:#000000;padding:8px 10px 10px;text-align:center;border-top:1px dashed #000000;">
+                <div style="font-weight:700;font-size:10px;margin-bottom:4px;">SCAN TO PAY (UPI)</div>
+                <img id="liveBillQrImg" alt="Live QR Preview" style="max-width:120px;max-height:120px;" />
+              </div>
+            </div>
           </div>
         </div>
       </div>

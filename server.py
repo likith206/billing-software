@@ -10,8 +10,10 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import base64
 import hashlib
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import io
 import json
 import os
 from pathlib import Path
@@ -880,6 +882,80 @@ def auto_select_thermal_printer() -> str:
     return physical[0]
 
 
+def _otsu_threshold(gray_img) -> int:
+    """Compute Otsu bimodal threshold for crisp monochrome QR rasterization."""
+    hist = gray_img.histogram()
+    total = sum(hist)
+    if total <= 0:
+        return 128
+    sum_total = sum(i * h for i, h in enumerate(hist))
+    sum_b = 0
+    w_b = 0
+    max_var = -1.0
+    threshold = 128
+    for i, h in enumerate(hist):
+        w_b += h
+        if w_b == 0:
+            continue
+        w_f = total - w_b
+        if w_f == 0:
+            break
+        sum_b += i * h
+        m_b = sum_b / w_b
+        m_f = (sum_total - sum_b) / w_f
+        var_between = w_b * w_f * (m_b - m_f) ** 2
+        if var_between > max_var:
+            max_var = var_between
+            threshold = i
+    return threshold
+
+
+def _qr_data_url_to_escpos(payment_qr: str, paper_width: str = "80mm") -> bytes:
+    """Convert a data:image/* payment QR code into centered ESC/POS GS v 0 raster bytes."""
+    if not payment_qr or "," not in payment_qr or not payment_qr.startswith("data:image/"):
+        return b""
+    try:
+        header, b64_data = payment_qr.split(",", 1)
+        if ";base64" not in header:
+            return b""
+        raw_bytes = base64.b64decode("".join(b64_data.split()), validate=True)
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(raw_bytes)) as opened:
+            img = ImageOps.exif_transpose(opened)
+            if img.mode in ("RGBA", "LA") or "transparency" in img.info:
+                rgba = img.convert("RGBA")
+                bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                bg.paste(rgba, mask=rgba.split()[3])
+                gray = bg.convert("L")
+            else:
+                gray = img.convert("L")
+
+        canvas_w = 200 if paper_width == "58mm" else 256
+        quiet = 8
+        inner_w = canvas_w - (quiet * 2)
+        inner_h = max(32, min(320, round(gray.height * inner_w / max(1, gray.width))))
+        resample = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
+        resized = gray.resize((inner_w, inner_h), resample)
+        thresh = _otsu_threshold(resized)
+        canvas_h = inner_h + (quiet * 2)
+        canvas = Image.new("L", (canvas_w, canvas_h), 255)
+        canvas.paste(resized, (quiet, quiet))
+        mono = canvas.point(lambda p: 255 if p < thresh else 0, mode="1")
+        raster_data = mono.tobytes()
+    except Exception:
+        return b""
+
+    x_bytes = canvas_w // 8
+    y_dots = canvas_h
+    raster_cmd = (
+        b"\x1d\x76\x30\x00"
+        + bytes([x_bytes & 0xFF, (x_bytes >> 8) & 0xFF, y_dots & 0xFF, (y_dots >> 8) & 0xFF])
+        + raster_data
+    )
+    return b"\n\x1ba\x01\x1d!\x00\x1bE\x01SCAN TO PAY (UPI)\n\x1bE\x00" + raster_cmd + b"\n\x1ba\x00"
+
+
 def _build_escpos_payload(
     text: str,
     *,
@@ -888,8 +964,9 @@ def _build_escpos_payload(
     feed_lines: int = 3,
     bold: bool = False,
     highlight_total: bool = True,
+    qr_data_url: str = "",
 ) -> bytes:
-    """Build raw ESC/POS bytes for receipt text, print layout settings, and auto-cut."""
+    """Build raw ESC/POS bytes for receipt text, print layout settings, optional QR, and auto-cut."""
     use_condensed = font_size <= 9 or (paper_width == "58mm" and font_size <= 12)
     font_cmd = b"\x1bM\x01" if use_condensed else b"\x1bM\x00"
     size_cmd = b"\x1d!\x11" if font_size >= 15 else (b"\x1d!\x01" if font_size >= 13 else b"\x1d!\x00")
@@ -910,12 +987,14 @@ def _build_escpos_payload(
         body_bytes = b"".join(chunks)
     else:
         body_bytes = trimmed.encode("cp437", errors="replace")
+    qr_bytes = _qr_data_url_to_escpos(qr_data_url, paper_width=paper_width) if qr_data_url else b""
     return (
         b"\x1b@"
         + font_cmd
         + size_cmd
         + bold_cmd
         + body_bytes
+        + qr_bytes
         + feed_cmd
         + b"\x1dV\x42\x00"
     )
@@ -930,6 +1009,7 @@ def raw_print_thermal(
     feed_lines: int = 3,
     bold: bool = False,
     highlight_total: bool = True,
+    qr_data_url: str = "",
 ) -> None:
     """Send raw ESC/POS receipt text and auto-cut command directly to a Windows thermal printer."""
     if os.name != "nt":
@@ -964,6 +1044,7 @@ def raw_print_thermal(
                 feed_lines=feed_lines,
                 bold=bold,
                 highlight_total=highlight_total,
+                qr_data_url=qr_data_url,
             )
             written = wintypes.DWORD(0)
             if not winspool.WritePrinter(h_printer, payload, len(payload), ctypes.byref(written)):
@@ -2036,6 +2117,7 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if not isinstance(text, str) or not text.strip():
                     raise ValidationError("Receipt text is required")
                 override_printer = parse_str(data.get("printer_name", ""), "printer_name", max_len=160)
+                include_qr = bool(data.get("include_qr", False))
             except ValidationError as e:
                 return self._send_json({"error": str(e)}, 400)
 
@@ -2043,7 +2125,11 @@ class POSHandler(SimpleHTTPRequestHandler):
                 if not self._require_auth(conn, roles=VALID_ROLES, require_csrf=True):
                     return
                 row = conn.execute(
-                    "SELECT thermal_printer, print_paper_width, print_font_size, print_feed_lines, print_bold, highlight_total FROM company_profile WHERE id = 1"
+                    """
+                    SELECT thermal_printer, print_paper_width, print_font_size, print_feed_lines,
+                           print_bold, highlight_total, show_qr_on_bill, payment_qr
+                    FROM company_profile WHERE id = 1
+                    """
                 ).fetchone()
                 configured = override_printer or (row["thermal_printer"] if row else "")
                 if configured == "__BROWSER__":
@@ -2054,6 +2140,8 @@ class POSHandler(SimpleHTTPRequestHandler):
                 feed_lines = int(row["print_feed_lines"]) if row and row["print_feed_lines"] is not None else 3
                 bold = bool(row["print_bold"]) if row else False
                 highlight_total = bool(row["highlight_total"]) if (row and row["highlight_total"] is not None) else True
+                allow_qr = True if (not row or row["show_qr_on_bill"] is None) else bool(row["show_qr_on_bill"])
+                qr_data_url = (row["payment_qr"] or "") if (include_qr and allow_qr and row) else ""
             if not printer_name:
                 return self._send_json({"error": "No physical thermal printer detected"}, 404)
             try:
@@ -2065,10 +2153,11 @@ class POSHandler(SimpleHTTPRequestHandler):
                     feed_lines=feed_lines,
                     bold=bold,
                     highlight_total=highlight_total,
+                    qr_data_url=qr_data_url,
                 )
             except ValidationError as e:
                 return self._send_json({"error": str(e)}, 400)
-            return self._send_json({"ok": True, "printer": printer_name})
+            return self._send_json({"ok": True, "printer": printer_name, "qr_printed": bool(qr_data_url)})
 
         if path == "/api/kots":
             try:

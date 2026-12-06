@@ -472,11 +472,14 @@ async function printReceiptDirect(title, text, showQr = false) {
     configured === "__BROWSER__"
       ? ""
       : configured || (state.company && state.company.auto_thermal_printer) || "";
+  const wantQr = Boolean(
+    showQr && state.company && state.company.show_qr_on_bill !== 0 && state.company.payment_qr
+  );
   if (effectivePrinter && text) {
     try {
       await api("/api/print/raw", {
         method: "POST",
-        body: JSON.stringify({ text, printer_name: effectivePrinter }),
+        body: JSON.stringify({ text, printer_name: effectivePrinter, include_qr: wantQr }),
       });
       document.getElementById("entryCode")?.focus();
       return;
@@ -486,6 +489,14 @@ async function printReceiptDirect(title, text, showQr = false) {
   }
   const modal = document.getElementById("receiptModal");
   populateReceiptModal(title, text, showQr);
+  const qrBox = document.getElementById("receiptQrBox");
+  const qrImg = document.getElementById("receiptQrImg");
+  if (!qrBox.classList.contains("hidden") && qrImg && qrImg.src && typeof qrImg.decode === "function") {
+    await Promise.race([
+      qrImg.decode().catch(() => {}),
+      new Promise((r) => setTimeout(r, 500)),
+    ]);
+  }
   modal.classList.add("hidden", "print-ready");
   const cleanup = () => {
     modal.classList.remove("print-ready");
@@ -965,6 +976,15 @@ function renderLiveBillPreview() {
     { item_name: "Vada (1 Nos)", qty: 1, rate: 60 },
   ];
   renderReceiptPaper(pre, formatReceipt(sampleBill, sampleItems, cfg), !!cfg.highlight_total);
+  const qrBox = document.getElementById("liveBillQrBox");
+  const qrImg = document.getElementById("liveBillQrImg");
+  const qrSrc = state.pendingQr || (state.company && state.company.payment_qr) || "";
+  if (qrBox && qrImg && cfg.show_qr_on_bill && qrSrc) {
+    qrImg.src = qrSrc;
+    qrBox.classList.remove("hidden");
+  } else if (qrBox) {
+    qrBox.classList.add("hidden");
+  }
 }
 
 function populateCompanyForm() {
@@ -1366,6 +1386,7 @@ function wireEvents() {
     reader.onload = () => {
       state.pendingQr = reader.result;
       updateQrPreview();
+      renderLiveBillPreview();
     };
     reader.readAsDataURL(file);
   });
@@ -1374,6 +1395,7 @@ function wireEvents() {
     state.pendingQr = "";
     document.getElementById("compQrFile").value = "";
     updateQrPreview();
+    renderLiveBillPreview();
   };
 
   document.getElementById("refreshPrintersBtn").onclick = loadPrintersDropdown;
@@ -1385,6 +1407,7 @@ function wireEvents() {
         method: "POST",
         body: JSON.stringify({
           printer_name: printer,
+          include_qr: Boolean(document.getElementById("compShowQrOnBill")?.checked),
           text: `${state.company.name || "Udupi Gardenia"}\n----------------------------------------\nTEST PRINT OK\nAuto-cut check\n----------------------------------------`,
         }),
       });
